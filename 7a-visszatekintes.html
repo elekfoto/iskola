@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Etika 7. – Ki vagyok én? (Visszatekintő Karaktertükör)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-light: #334155;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #0284c7;
+    --good: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 24px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--card);
+    padding: 12px 20px;
+    border-radius: 14px;
+    border: 1px solid #334155;
+    margin-bottom: 14px;
+  }
+  .title-area h1 { font-size: 1.35rem; color: var(--accent); }
+  .title-area p { font-size: 0.9rem; color: var(--muted); }
+  .meters {
+    display: flex;
+    gap: 18px;
+  }
+  .meter {
+    background: var(--bg);
+    padding: 8px 14px;
+    border-radius: 10px;
+    min-width: 145px;
+    border: 1px solid #334155;
+  }
+  .meter-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 5px;
+    font-weight: 600;
+  }
+  .bar-bg {
+    width: 100%;
+    height: 10px;
+    background: #334155;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    transition: width 0.4s ease, background 0.4s ease;
+  }
+
+  main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .screen {
+    width: 100%;
+    max-width: 1120px;
+    background: var(--card);
+    border-radius: 18px;
+    padding: 26px 32px;
+    border: 1px solid #334155;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    display: none;
+  }
+  .screen.active { display: block; }
+
+  /* Start Screen */
+  .start-box { text-align: center; padding: 20px 10px; }
+  .start-box h2 { font-size: 2rem; margin-bottom: 12px; color: #fff; }
+  .start-box p { font-size: 1.15rem; color: #cbd5e1; max-width: 760px; margin: 0 auto 22px; line-height: 1.5; }
+  .rules-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 26px;
+    text-align: left;
+  }
+  .rule-card {
+    background: var(--bg);
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+  }
+  .rule-card h3 { color: var(--accent); font-size: 1.05rem; margin-bottom: 6px; }
+  .rule-card p { font-size: 0.95rem; margin: 0; color: var(--muted); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0f172a;
+    border: none;
+    padding: 16px 36px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .btn-primary:hover { background: #7dd3fc; transform: scale(1.02); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  /* Station Screen */
+  .station-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .badge {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+  }
+  .topic-tag {
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .station-grid {
+    display: grid;
+    grid-template-columns: 290px 1fr;
+    gap: 24px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .illustration-box {
+    background: var(--bg);
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid #334155;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 210px;
+  }
+  .story-box h2 { font-size: 1.55rem; margin-bottom: 10px; color: #fff; }
+  .story-box p { font-size: 1.15rem; line-height: 1.55; color: #e2e8f0; }
+
+  .options-list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .option-btn {
+    background: var(--bg);
+    border: 2px solid #334155;
+    color: var(--text);
+    padding: 18px;
+    border-radius: 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 135px;
+  }
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: #172554;
+    transform: translateY(-2px);
+  }
+  .option-btn:disabled { cursor: default; opacity: 0.65; }
+  .option-btn.selected {
+    opacity: 1 !important;
+    border-color: var(--accent);
+    background: #1e3a8a;
+  }
+  .opt-letter {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    line-height: 32px;
+    text-align: center;
+    background: var(--card-light);
+    border-radius: 8px;
+    font-weight: 800;
+    color: var(--accent);
+    font-size: 1.05rem;
+  }
+  .opt-text { font-size: 1.05rem; line-height: 1.4; font-weight: 500; }
+
+  /* Feedback & Silent Note Box */
+  .feedback-panel {
+    margin-top: 18px;
+    background: #0f172a;
+    border-left: 5px solid var(--accent);
+    padding: 18px 22px;
+    border-radius: 12px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .feedback-panel.visible { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+  .fb-content h3 { font-size: 1.15rem; margin-bottom: 6px; color: #fff; }
+  .fb-content p { font-size: 1.02rem; color: #cbd5e1; margin-bottom: 10px; line-height: 1.45; }
+  .silent-task {
+    background: rgba(168, 85, 247, 0.15);
+    border: 1px solid rgba(168, 85, 247, 0.4);
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: #e9d5ff;
+    font-size: 0.98rem;
+    font-weight: 600;
+  }
+  .btn-next {
+    background: var(--good);
+    color: #052e16;
+    border: none;
+    padding: 14px 26px;
+    font-size: 1.1rem;
+    font-weight: 800;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-next:hover { background: #4ade80; }
+
+  /* End Screen */
+  .end-box { text-align: center; }
+  .end-box h2 { font-size: 1.9rem; color: var(--accent); margin-bottom: 10px; }
+  .end-summary {
+    font-size: 1.15rem;
+    color: #e2e8f0;
+    max-width: 800px;
+    margin: 0 auto 22px;
+    line-height: 1.5;
+  }
+  .profile-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+    text-align: left;
+  }
+  .p-card {
+    background: var(--bg);
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid #334155;
+  }
+  .p-card h4 { color: var(--accent); margin-bottom: 6px; font-size: 1.05rem; }
+  .p-card p { font-size: 0.95rem; color: #cbd5e1; line-height: 1.4; }
+
+  footer {
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 12px;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  @media (max-width: 860px) {
+    .station-grid, .options-list, .rules-grid, .profile-cards { grid-template-columns: 1fr; }
+    .meters { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-area">
+    <h1>Etika 7. – I. Ki vagyok én? (Visszatekintő)</h1>
+    <p>Önismereti és erkölcsi karaktertükör – 8 állomás</p>
+  </div>
+  <div class="meters">
+    <div class="meter">
+      <div class="meter-label"><span>Önismeret & EQ</span><span id="val-eq">50%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-eq" style="width:50%; background:#38bdf8;"></div></div>
+    </div>
+    <div class="meter">
+      <div class="meter-label"><span>Erkölcsi iránytű</span><span id="val-moral">50%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-moral" style="width:50%; background:#22c55e;"></div></div>
+    </div>
+    <div class="meter">
+      <div class="meter-label"><span>Belső egyensúly</span><span id="val-bal">50%</span></div>
+      <div class="bar-bg"><div class="bar-fill" id="bar-bal" style="width:50%; background:#a855f7;"></div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- START SCREEN -->
+  <section class="screen active" id="screen-start">
+    <div class="start-box">
+      <h2>Ki vagyok én? – Fejezetzáró Kihívás</h2>
+      <p>Képzeljünk el egy hetedikes diákot, <strong>Bencét / Lucát</strong>, aki az elmúlt hónapokban rengeteg új helyzetbe került. Segítsetek neki eligazodni a kamaszkor, az érzelmek, a szerepek és a döntések útvesztőjében!</p>
+      <div class="rules-grid">
+        <div class="rule-card">
+          <h3>1. Néma kézfeltartás</h3>
+          <p>Minden állomáson 3 lehetőség (A, B, C) jelenik meg. Nincs bekiabálás: 10 másodperc gondolkodás után csendes kézfeltartással szavazunk!</p>
+        </div>
+        <div class="rule-card">
+          <h3>2. Arany középút</h3>
+          <p>Nem mindig a leglátványosabb vagy a legelszántabb lépés a jó: a túlzásba vitt erény is átcsaphat hibába.</p>
+        </div>
+        <div class="rule-card">
+          <h3>3. Emlékkönyv-pillanat</h3>
+          <p>Minden döntés után 1 perc csendes jegyzetelés következik a saját füzetbe vagy Emlékkönyvbe.</p>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="startGame()">Indulás az 1. állomásra (Enter)</button>
+    </div>
+  </section>
+
+  <!-- STATION SCREEN -->
+  <section class="screen" id="screen-station">
+    <div class="station-top">
+      <span class="badge" id="st-counter">1 / 8. állomás</span>
+      <span class="topic-tag" id="st-topic">Témakör</span>
+    </div>
+
+    <div class="station-grid">
+      <div class="illustration-box" id="st-svg"></div>
+      <div class="story-box">
+        <h2 id="st-title">Cím</h2>
+        <p id="st-desc">Leírás</p>
+      </div>
+    </div>
+
+    <div class="options-list" id="options-container"></div>
+
+    <div class="feedback-panel" id="feedback-panel">
+      <div class="fb-content">
+        <h3 id="fb-title">Következmény</h3>
+        <p id="fb-text">Szöveg</p>
+        <div class="silent-task" id="fb-task">✍️ Csendes füzetfeladat: ...</div>
+      </div>
+      <button class="btn-next" id="btn-next" onclick="nextStation()">Tovább (Enter) ➔</button>
+    </div>
+  </section>
+
+  <!-- END SCREEN -->
+  <section class="screen" id="screen-end">
+    <div class="end-box">
+      <h2 id="end-title">Összegzés: Ilyen karaktert építettetek!</h2>
+      <p class="end-summary" id="end-desc"></p>
+      <div class="profile-cards" id="end-cards"></div>
+      <button class="btn-primary" onclick="startGame()">Újrajátszás más döntésekkel</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Irányítás: Érintőképernyő / Egér • Billentyűzet: <strong>1, 2, 3</strong> (vagy A, B, C) a választáshoz, <strong>Enter</strong> a továbblépéshez.
+</footer>
+
+<script>
+const STATIONS = [
+  {
+    topic: "2. lecke: Ember vagyok – Öröklött és szerzett tulajdonságok",
+    title: "1. Mi tesz egyedivé?",
+    desc: "Az osztályban mindenki arról beszél, ki milyen tehetséges valamiben. Karakterünk úgy érzi, ő semmiben sem különleges, mert nem nyert még versenyt, és nem is a legmagasabb az osztályban. Hogyan tekintsen önmagára?",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <circle cx="110" cy="65" r="32" fill="#38bdf8" opacity="0.25"/>
+      <circle cx="110" cy="60" r="20" fill="#fde047"/>
+      <path d="M75 130 C75 100, 145 100, 145 130" fill="#38bdf8"/>
+      <polygon points="45,45 50,55 60,55 52,62 55,72 45,66 35,72 38,62 30,55 40,55" fill="#f59e0b"/>
+      <polygon points="175,40 179,48 188,48 181,54 183,62 175,57 167,62 169,54 162,48 171,48" fill="#22c55e"/>
+      <circle cx="110" cy="80" r="55" stroke="#94a3b8" stroke-dasharray="4 4" fill="none"/>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Írj le a füzetedbe 1 öröklött és 2 szerzett tulajdonságodat, amire büszke vagy!",
+    options: [
+      {
+        text: "Összeírja, miben segítőkész, mi érdekli igazán, és elfogadja, hogy a személyisége egyszeri és megismételhetetlen.",
+        eq: 12, moral: 8, bal: 12,
+        fbTitle: "Egészséges önkép születik",
+        fbText: "Az egyediség nem a trófeáktól függ: az öröklött adottságok és a tudatosan fejlesztett szokások együtt tesznek megismételhetetlenné."
+      },
+      {
+        text: "Elkezdi pontosan utánozni az osztály legnépszerűbb tanulójának stílusát és beszédmódját, hogy kitűnjön.",
+        eq: -8, moral: 0, bal: -10,
+        fbTitle: "Mások árnyékában",
+        fbText: "A másolás rövid távon figyelmet hozhat, de eltávolít attól, aki valójában vagy."
+      },
+      {
+        text: "Legyint egyet: 'Úgyis minden a géneken múlik, ezen már nem lehet változtatni.'",
+        eq: -6, moral: -4, bal: -6,
+        fbTitle: "Feladott fejlődés",
+        fbText: "Bár sokat öröklünk a szüleinktől, a szerzett tulajdonságainkat és szokásainkat mi magunk alakítjuk."
+      }
+    ]
+  },
+  {
+    topic: "3. lecke: Gyermekkor és felnőttkor között – Érzelmi hullámvasút",
+    title: "2. A bezárt szobaajtó",
+    desc: "Egyik délután minden ok nélkül feszültnek és ingerültnek érzi magát. Otthon rászólnak, hogy vigye ki a szemetet, mire majdnem rácsapja a szobaajtót a családjára. Mi történik itt, és mi a legjobb lépés?",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <rect x="75" y="20" width="70" height="120" rx="4" fill="#475569" stroke="#94a3b8" stroke-width="3"/>
+      <circle cx="132" cy="82" r="5" fill="#f59e0b"/>
+      <path d="M30 80 Q45 55 60 80 T90 80" stroke="#ef4444" stroke-width="3" fill="none"/>
+      <path d="M135 50 Q155 30 175 50 T205 50" stroke="#38bdf8" stroke-width="3" fill="none"/>
+      <text x="110" y="152" fill="#cbd5e1" font-size="11" text-anchor="middle">Válaszúton: gyerek és felnőtt között</text>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Írd le egyetlen szóval, mi nyugtat meg legjobban, ha feszült vagy (pl. zene, séta, alvás)!",
+    options: [
+      {
+        text: "Vesz egy mély levegőt, és nyugodtan szól: 'Most nagyon fáradt és feszült vagyok, 15 perc múlva kiviszem.'",
+        eq: 14, moral: 6, bal: 12,
+        fbTitle: "Tudatos feszültségkezelés",
+        fbText: "A serdülőkori hormonális és lelki viharok természetesek, de ha szavakba öntjük az állapotunkat, elkerüljük a felesleges veszekedést."
+      },
+      {
+        text: "Rávágja az ajtót, bezárkózik, és órákig csak a telefonját görgeti az ágyon fekve.",
+        eq: -6, moral: -4, bal: -10,
+        fbTitle: "Belső feszültség csapdája",
+        fbText: "A bezárkózás és a céltalan telefonozás nem oldja fel a stresszt, csak még ingerültebbé tesz."
+      },
+      {
+        text: "Elfojtja a dühét, szó nélkül megcsinálja, de egész este sértődötten hallgat és duzzog.",
+        eq: -2, moral: 2, bal: -6,
+        fbTitle: "Kimondatlan érzések",
+        fbText: "Az elfojtott feszültség előbb-utóbb robban – érdemes megtanulni higgadtan jelezni a határainkat."
+      }
+    ]
+  },
+  {
+    topic: "4. lecke: Értelem és érzelem – Szív és ész egyensúlya",
+    title: "3. A nagymama különleges süteménye",
+    desc: "Emlékeztek a tankönyvi történetre? A nagymama nagyon készült a hétvégére egy új recepttel, de a sütemény ehetetlenül rosszra sikerült. Megkérdezi: 'Ízlik, kicsim? Máskor is süssek ilyet?' Mit mondjon az unoka?",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <ellipse cx="110" cy="115" rx="65" ry="18" fill="#cbd5e1"/>
+      <path d="M65 110 L75 75 L145 75 L155 110 Z" fill="#b45309"/>
+      <path d="M75 75 Q110 60 145 75" fill="#78350f"/>
+      <path d="M55 45 C55 30, 75 30, 75 45 C75 60, 55 70, 55 70 C55 70, 35 60, 35 45 C35 30, 55 30, 55 45 Z" fill="#ef4444"/>
+      <circle cx="165" cy="48" r="18" fill="#38bdf8" opacity="0.3"/>
+      <text x="165" y="53" fill="#38bdf8" font-size="14" font-weight="bold" text-anchor="middle">EQ+IQ</text>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Írj le egy helyzetet a saját életedből, amikor az eszed és a szíved mást súgott!",
+    options: [
+      {
+        text: "Megköszöni a szeretetét, majd kedvesen hozzáteszi: 'Nagyon jólesik, hogy ennyit készültél, de a régi almás pitéd a világbajnok!'",
+        eq: 14, moral: 10, bal: 10,
+        fbTitle: "Érzelmi intelligencia a gyakorlatban",
+        fbText: "Ez a tapintatos őszinteség: nem bántja meg a nagymama szeretetét, mégis megóvja attól, hogy legközelebb is ezt süsse."
+      },
+      {
+        text: "Kerek-perec kijelenti: 'Nagyi, ez borzalmas lett, teljesen elrontottad a receptet.'",
+        eq: -12, moral: 2, bal: -4,
+        fbTitle: "Tapintat nélküli igazság",
+        fbText: "Az igazság kimondása fontos, de empátia nélkül mélyen megbánthatjuk azt, aki jót akart."
+      },
+      {
+        text: "Lelkesen dicséri: 'Isteni finom, jövő héten is pont ilyet kérek!'",
+        eq: 2, moral: -6, bal: -8,
+        fbTitle: "Kegyes hazugság csapdája",
+        fbText: "A túlzott dicséret miatt jövő héten is ugyanazt a süteményt kell majd megennie..."
+      }
+    ]
+  },
+  {
+    topic: "5. lecke: A személyiség és szerepei – Elvárások és önazonosság",
+    title: "4. Kinek a tükrébe nézel?",
+    desc: "A közösségi médiában és az iskolai folyosón is folyamatosan azt látja, milyen ruhát, telefont vagy viselkedést várnak el a 'menők'. Kezdi úgy érezni magát, mint Alice Csodaországban, aki már maga sem tudja, kicsoda.",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <ellipse cx="110" cy="80" rx="45" ry="60" fill="#0f172a" stroke="#f59e0b" stroke-width="5"/>
+      <circle cx="110" cy="65" r="16" fill="#38bdf8"/>
+      <path d="M85 110 C85 88, 135 88, 135 110" fill="#38bdf8"/>
+      <circle cx="42" cy="45" r="12" fill="#64748b"/>
+      <circle cx="178" cy="45" r="12" fill="#64748b"/>
+      <circle cx="42" cy="115" r="12" fill="#64748b"/>
+      <circle cx="178" cy="115" r="12" fill="#64748b"/>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Sorolj fel 3 szerepet, amit nap mint nap betöltesz (pl. testvér, barát, diák, sportoló)!",
+    options: [
+      {
+        text: "Különbséget tesz a szerepei és a belső értékei között: a közösségi szabályokat betartja, de nem adja fel saját ízlését a lájkokért.",
+        eq: 10, moral: 10, bal: 14,
+        fbTitle: "Szilárd identitás",
+        fbText: "Sokféle szerepünk van (gyerek, tanuló, barát), de a személyiségünk magja akkor erős, ha nem a divat diktálja az önértékelésünket."
+      },
+      {
+        text: "Minden társaságban más véleményt mond: otthon mintagyerek, az edzésen nagyszájú, online pedig keménykedik.",
+        eq: -8, moral: -8, bal: -10,
+        fbTitle: "Széteső szerepek",
+        fbText: "Ha mindig más álarcot veszünk fel, előbb-utóbb mi magunk sem tudjuk, mi az igazi véleményünk."
+      },
+      {
+        text: "Minden közösségi elvárást elutasít, és direkt megszegi az iskolai és otthoni szabályokat is.",
+        eq: -6, moral: -10, bal: -8,
+        fbTitle: "Lázadás minden ellen",
+        fbText: "Az együttéléshez szükséges szerepek és szabályok elutasítása csak állandó konfliktushoz vezet."
+      }
+    ]
+  },
+  {
+    topic: "6. lecke: Az erkölcsi jó – Virtuális tér és felelősség",
+    title: "5. A feltört fiók esete",
+    desc: "Az egyik felsős tanuló eldicsekszik a szünetben, hogy kitalálta egy osztálytársatok jelszavát, és most az ő nevében ír kínos kommenteket mások képei alá. Téged is beavat a 'viccbe'.",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <rect x="55" y="30" width="110" height="80" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+      <rect x="40" y="110" width="140" height="12" rx="4" fill="#64748b"/>
+      <rect x="92" y="55" width="36" height="28" rx="4" fill="#ef4444"/>
+      <path d="M100 55 V45 A10 10 0 0 1 120 45 V55" stroke="#ef4444" stroke-width="4" fill="none"/>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Írj le egy olyan online illemszabályt, amit mindenkinek be kellene tartania!",
+    options: [
+      {
+        text: "Azonnal figyelmezteti a megkárosított osztálytársat, hogy cseréljen jelszót, és jelzi a történteket felnőttnek is.",
+        eq: 8, moral: 16, bal: 8,
+        fbTitle: "Bátorság és felelősség",
+        fbText: "Az online térben elkövetett bántás ugyanolyan valós kárt okoz, mint az élőben tett. A csendes szemlélődés itt már cinkosság."
+      },
+      {
+        text: "Nem szól semmit senkinek, mert nem akar árulkodónak tűnni, és reméli, hogy hamar megunják.",
+        eq: -4, moral: -10, bal: -4,
+        fbTitle: "Közöny a bajban",
+        fbText: "Aki látja a visszaélést és hallgat, azzal a bántalmazottat hagyja magára."
+      },
+      {
+        text: "Nevet rajta és továbbküldi a képernyőfotót a többieknek, hogy ők is szórakozzanak.",
+        eq: -10, moral: -16, bal: -8,
+        fbTitle: "A zaklatás felerősítése",
+        fbText: "A továbbosztással a kellemetlen tréfa már súlyos internetes zaklatássá (cyberbullying) válik."
+      }
+    ]
+  },
+  {
+    topic: "7. lecke: Érték, vágy, cél – Túlzott erény és az arany középút",
+    title: "6. Amikor a segítőkészség is túlzásba esik",
+    desc: "Tanultuk, hogy minden erénynek van hiánya és túlzása is (például: gyáva – bátor – vakmerő). Karakterünk annyira segítőkész akar lenni, hogy mindenki helyett megírja a házit, és a saját tanulására már nem marad ideje.",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <line x1="110" y1="30" x2="110" y2="130" stroke="#94a3b8" stroke-width="4"/>
+      <line x1="50" y1="55" x2="170" y2="55" stroke="#f59e0b" stroke-width="4"/>
+      <polygon points="110,130 85,145 135,145" fill="#64748b"/>
+      <circle cx="50" cy="80" r="16" fill="#38bdf8"/>
+      <circle cx="170" cy="80" r="16" fill="#22c55e"/>
+      <circle cx="110" cy="55" r="8" fill="#ef4444"/>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Írj le egy erényt, és mellé azt, mivé válik, ha túlzásba visszük (pl. takarékos → zsugori)!",
+    options: [
+      {
+        text: "Megtartja a mértéket: elmagyarázza a feladatot annak, aki elakadt, de nem dolgozik helyette, és hagy időt magára is.",
+        eq: 10, moral: 10, bal: 14,
+        fbTitle: "Az arany középút megtalálása",
+        fbText: "A valódi segítőkészség önállóságra tanít. Ha mindent átvállalsz másoktól, az már önfeláldozó mártírkodás."
+      },
+      {
+        text: "Továbbra is mindenki kérésére igent mond éjszakába nyúlóan, mert fél, hogy különben nem fogják szeretni.",
+        eq: -6, moral: 2, bal: -14,
+        fbTitle: "Túlzásba vitt erény",
+        fbText: "Az önmagunk rovására vitt megfelelési kényszer kimerüléshez és kihasználáshoz vezet."
+      },
+      {
+        text: "Megelégeli a dolgot, és kijelenti: 'Mostantól senkinek egyetlen szót sem segítek!'",
+        eq: -6, moral: -10, bal: -6,
+        fbTitle: "Átesés a ló túloldalára",
+        fbText: "A túlzásból a hiányba (önzésbe) ugrani nem megoldás – az erény mindig a két véglet között van."
+      }
+    ]
+  },
+  {
+    topic: "7. lecke: Érték, vágy, cél – Midasz király tanulsága",
+    title: "7. A 'Midasz-kívánság' próbája",
+    desc: "Midasz király meggondolatlanul azt kívánta, hogy minden arannyá váljon, amihez hozzáér – és majdnem éhen halt. Ha ma egy tizenéves csak anyagi dolgokra vagy állandó szórakozásra vágyik, mi történik vele?",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <polygon points="55,105 70,55 95,85 110,45 125,85 150,55 165,105" fill="#f59e0b" stroke="#fde047" stroke-width="2"/>
+      <rect x="55" y="105" width="110" height="16" rx="4" fill="#d97706"/>
+      <circle cx="80" cy="113" r="3" fill="#ef4444"/>
+      <circle cx="110" cy="113" r="3" fill="#38bdf8"/>
+      <circle cx="140" cy="113" r="3" fill="#22c55e"/>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Írj le 1 anyagi és 2 nem anyagi értéket, ami igazán fontos neked!",
+    options: [
+      {
+        text: "Rangsorolja az értékeit: a pénz és a tárgyak eszközök, de az egészség, az őszinte barátság és a tudás előrébb való.",
+        eq: 10, moral: 10, bal: 12,
+        fbTitle: "Bölcs értékrend",
+        fbText: "Az értékrend fontossági sorrendet jelent: ha tudod, mi a legértékesebb, nem csapnak be a csillogó, de üres vágyak."
+      },
+      {
+        text: "Úgy gondolja, ha végtelen pénze lenne, minden gondja megoldódna, és nem kellene többé tanulnia sem.",
+        eq: -8, moral: -6, bal: -10,
+        fbTitle: "Midasz király tévedése",
+        fbText: "A tárgyak halmozása önmagában nem ad sem értelmet, sem valódi emberi kapcsolatokat."
+      },
+      {
+        text: "Azt mondja: 'Nem is vágyom semmire, így legalább csalódni sem fogok.'",
+        eq: -6, moral: -2, bal: -8,
+        fbTitle: "Célok nélküli sodródás",
+        fbText: "A reális vágyak és célok adják az élet mozgatórugóját – nélkülük csak unalom marad."
+      }
+    ]
+  },
+  {
+    topic: "7. lecke & Visszatekintő: Célok, kitartás és jövőkép",
+    title: "8. Hogyan érünk célba?",
+    desc: "Dan Millman szerint: 'A lelkesedés diktálja az iramot, de a kitartás éri el a célt.' Az év elején sokan nagy fogadalmakat tesznek (jobb jegyek, sport, új nyelv), de novemberre elfogy a lendület. Hogyan folytassa karakterünk?",
+    svg: `<svg viewBox="0 0 220 160" width="210" height="150">
+      <rect width="220" height="160" rx="12" fill="#1e293b"/>
+      <polygon points="30,135 95,45 150,135" fill="#334155"/>
+      <polygon points="90,135 145,35 200,135" fill="#475569"/>
+      <line x1="145" y1="35" x2="145" y2="12" stroke="#f8fafc" stroke-width="3"/>
+      <polygon points="145,12 172,20 145,28" fill="#22c55e"/>
+      <path d="M40 130 Q85 110 105 90 T145 38" stroke="#38bdf8" stroke-width="3" stroke-dasharray="5 3" fill="none"/>
+    </svg>`,
+    task: "✍️ Csendes Emlékkönyv-pillanat (1 perc): Írj le egyetlen konkrét célt, amit még ebben a tanévben el szeretnél érni!",
+    options: [
+      {
+        text: "Apró, tervezhető lépésekre bontja a célt, elfogadja, hogy a hibák a tanulás részei, és akkor is halad, amikor épp nincs kedve.",
+        eq: 12, moral: 8, bal: 12,
+        fbTitle: "Kitartás és tudatos tervezés",
+        fbText: "Ahogy Einstein is mondta: aki még sosem hibázott, valószínűleg még sosem próbált semmi újat. A kis lépések visznek fel a csúcsra."
+      },
+      {
+        text: "Az első rosszabb jegy vagy kudarc után úgy dönt, hogy ez nem neki való, és keres egy teljesen új hobbit.",
+        eq: -8, moral: -4, bal: -8,
+        fbTitle: "Szalmaláng-lelkesedés",
+        fbText: "Ha minden nehézségnél irányt váltunk, soha nem éljük át a valódi sikerélményt."
+      },
+      {
+        text: "Mindent egy lapra tesz fel: minden mást elhanyagol (barátokat, pihenést), csak hogy azonnal bizonyítson.",
+        eq: -4, moral: -2, bal: -12,
+        fbTitle: "Kiégés a rajtvonalnál",
+        fbText: "A célokért érdemes áldozatot hozni, de a pihenés és a kapcsolatok teljes feladása hosszú távon megbosszulja magát."
+      }
+    ]
+  }
+];
+
+let currentIdx = 0;
+let scores = { eq: 50, moral: 50, bal: 50 };
+let answered = false;
+
+function clamp(val) {
+  return Math.max(5, Math.min(100, val));
+}
+
+function updateMeters() {
+  document.getElementById('val-eq').textContent = scores.eq + '%';
+  document.getElementById('bar-eq').style.width = scores.eq + '%';
+
+  document.getElementById('val-moral').textContent = scores.moral + '%';
+  document.getElementById('bar-moral').style.width = scores.moral + '%';
+
+  document.getElementById('val-bal').textContent = scores.bal + '%';
+  document.getElementById('bar-bal').style.width = scores.bal + '%';
+}
+
+function shuffleArray(arr) {
+  const copy = arr.map(item => ({ ...item }));
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startGame() {
+  currentIdx = 0;
+  scores = { eq: 50, moral: 50, bal: 50 };
+  updateMeters();
+  renderStation();
+  showScreen('screen-station');
+}
+
+function renderStation() {
+  answered = false;
+  const st = STATIONS[currentIdx];
+  document.getElementById('st-counter').textContent = `${currentIdx + 1} / ${STATIONS.length}. állomás`;
+  document.getElementById('st-topic').textContent = st.topic;
+  document.getElementById('st-svg').innerHTML = st.svg;
+  document.getElementById('st-title').textContent = st.title;
+  document.getElementById('st-desc').textContent = st.desc;
+
+  const fbPanel = document.getElementById('feedback-panel');
+  fbPanel.classList.remove('visible');
+
+  const optContainer = document.getElementById('options-container');
+  optContainer.innerHTML = '';
+
+  const letters = ['A', 'B', 'C'];
+  const shuffled = shuffleArray(st.options);
+
+  shuffled.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.dataset.index = idx;
+    btn.innerHTML = `
+      <span class="opt-letter">${letters[idx]}</span>
+      <span class="opt-text">${opt.text}</span>
+    `;
+    btn.onclick = () => selectOption(btn, opt, st.task);
+    optContainer.appendChild(btn);
+  });
+}
+
+function selectOption(selectedBtn, opt, taskText) {
+  if (answered) return;
+  answered = true;
+
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  selectedBtn.classList.add('selected');
+
+  scores.eq = clamp(scores.eq + opt.eq);
+  scores.moral = clamp(scores.moral + opt.moral);
+  scores.bal = clamp(scores.bal + opt.bal);
+  updateMeters();
+
+  document.getElementById('fb-title').textContent = opt.fbTitle;
+  document.getElementById('fb-text').textContent = opt.fbText;
+  document.getElementById('fb-task').textContent = taskText;
+
+  const nextBtn = document.getElementById('btn-next');
+  nextBtn.textContent = (currentIdx === STATIONS.length - 1) ? 'Összegzés megtekintése ➔' : 'Következő állomás (Enter) ➔';
+
+  document.getElementById('feedback-panel').classList.add('visible');
+}
+
+function nextStation() {
+  if (!answered) return;
+  currentIdx++;
+  if (currentIdx < STATIONS.length) {
+    renderStation();
+  } else {
+    renderEnd();
+  }
+}
+
+function renderEnd() {
+  const avg = Math.round((scores.eq + scores.moral + scores.bal) / 3);
+  let title = '';
+  let desc = '';
+
+  if (avg >= 80) {
+    title = 'Érett, kiegyensúlyozott személyiség!';
+    desc = 'Nagyszerűen megtaláltátok az arany középutat az ész és a szív, a közösségi szerepek és az önazonosság, valamint a kitartó célkitűzések között.';
+  } else if (avg >= 55) {
+    title = 'Kereső, fejlődő kamasz karakter!';
+    desc = 'Több helyzetben is bölcsen döntöttetek, de látszik, hogy a serdülőkor érzelmi viharai és a környezet elvárásai néha még kibillentik az egyensúlyt.';
+  } else {
+    title = 'Viharos útkeresés!';
+    desc = 'Sokszor a pillanatnyi hangulat, a külső megfelelés vagy a szélsőségek irányították a döntéseket – érdemes újra átgondolni, mi ad valódi belső tartást.';
+  }
+
+  document.getElementById('end-title').textContent = title;
+  document.getElementById('end-desc').textContent = desc;
+
+  document.getElementById('end-cards').innerHTML = `
+    <div class="p-card">
+      <h4>Önismeret és EQ (${scores.eq}%)</h4>
+      <p>Képesek vagyunk-e felismerni saját érzelmi viharainkat, és tapintatosan kommunikálni másokkal?</p>
+    </div>
+    <div class="p-card">
+      <h4>Erkölcsi iránytű (${scores.moral}%)</h4>
+      <p>Kiállunk-e az igazságosságért és a társainkért a valóságban és a virtuális térben is?</p>
+    </div>
+    <div class="p-card">
+      <h4>Belső egyensúly (${scores.bal}%)</h4>
+      <p>Megtaláljuk-e az arany középutat a vágyaink, a kötelességeink és az erények gyakorlása között?</p>
+    </div>
+  `;
+
+  showScreen('screen-end');
+}
+
+document.addEventListener('keydown', (e) => {
+  const startActive = document.getElementById('screen-start').classList.contains('active');
+  const stationActive = document.getElementById('screen-station').classList.contains('active');
+
+  if (startActive && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    startGame();
+    return;
+  }
+
+  if (stationActive) {
+    const btns = document.querySelectorAll('.option-btn');
+    if (!answered) {
+      if ((e.key === '1' || e.key.toLowerCase() === 'a') && btns[0]) btns[0].click();
+      if ((e.key === '2' || e.key.toLowerCase() === 'b') && btns[1]) btns[1].click();
+      if ((e.key === '3' || e.key.toLowerCase() === 'c') && btns[2]) btns[2].click();
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      nextStation();
+    }
+  }
+});
+</script>
+</body>
+</html>
