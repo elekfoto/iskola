@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Városépítő és Technika – Döntési Helyzetek</title>
+  <style>
+    /* Teljesen offline, külső hálózattól független stílusrendszer (Calibri / Segoe UI) */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Calibri', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #0f172a 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    /* Felső állapotsor */
+    .top-header {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.94);
+      border-bottom: 2px solid #334155;
+      padding: 10px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: #0284c7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #fbbf24;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    /* 3 Élő mutató */
+    .meters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(165px, 1fr));
+      gap: 10px;
+      flex: 1;
+      max-width: 740px;
+    }
+
+    .meter-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 7px 12px;
+    }
+
+    .meter-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .meter-val {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #334155;
+    }
+
+    .meter-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s ease;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .round-pill {
+      padding: 8px 14px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 2px solid #475569;
+      color: #7dd3fc;
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .mute-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #1e293b;
+      border: 2px solid #475569;
+      color: #f8fafc;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mute-btn:hover {
+      background: #334155;
+    }
+
+    /* Fő játéktér */
+    .main-stage {
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    /* Animáció */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .panel-anim {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    /* Gombok és kártyák */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 15px 34px;
+      border-radius: 16px;
+      border: 2px solid #7dd3fc;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(14, 165, 233, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(14, 165, 233, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-next {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: 800;
+      padding: 14px 28px;
+      border-radius: 14px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .btn-next:hover {
+      background: #e2e8f0;
+      transform: translateY(-2px);
+    }
+
+    /* Kezdőképernyő kompakt elrendezése */
+    .intro-card {
+      background: rgba(30, 41, 59, 0.92);
+      border: 2px solid #334155;
+      border-radius: 24px;
+      padding: 24px 32px;
+      max-width: 960px;
+      margin: 0 auto;
+      text-align: center;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .intro-pill {
+      display: inline-block;
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fcd34d;
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+
+    .intro-title {
+      margin: 0 0 12px 0;
+      font-size: 34px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+
+    .intro-lead {
+      margin: 0 auto 20px auto;
+      max-width: 780px;
+      font-size: 19px;
+      line-height: 1.45;
+      color: #cbd5e1;
+    }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+
+    .step-box {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .step-head {
+      font-size: 16px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .step-text {
+      margin: 0;
+      font-size: 14px;
+      color: #cbd5e1;
+      line-height: 1.35;
+    }
+
+    /* Állomás kártya */
+    .station-top-card {
+      background: rgba(30, 41, 59, 0.94);
+      border: 2px solid #334155;
+      border-radius: 22px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      align-items: center;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    .station-top-card.step-back-border {
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+
+    .station-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .station-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #7dd3fc;
+    }
+
+    .station-badge.step-back {
+      background: rgba(245, 158, 11, 0.18);
+      border-color: rgba(251, 191, 36, 0.6);
+      color: #fcd34d;
+    }
+
+    .station-title {
+      margin: 0 0 10px 0;
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+
+    .station-desc {
+      margin: 0;
+      font-size: 18px;
+      color: #e2e8f0;
+      line-height: 1.45;
+    }
+
+    .art-frame {
+      width: 100%;
+      height: 195px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid #475569;
+      background: #0f172a;
+    }
+
+    .art-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 3 Választókártya */
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .option-card {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 20px;
+      padding: 18px 20px;
+      text-align: left;
+      color: #f8fafc;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .option-card:hover {
+      transform: translateY(-4px);
+      border-color: #38bdf8;
+      background: #1e293b;
+    }
+
+    .option-card:active {
+      transform: scale(0.98);
+    }
+
+    .option-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .letter-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .option-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .option-desc {
+      margin: 0 0 14px 0;
+      font-size: 16px;
+      color: #cbd5e1;
+      line-height: 1.4;
+    }
+
+    .option-footer {
+      padding-top: 10px;
+      border-top: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #38bdf8;
+      font-weight: 800;
+      font-size: 15px;
+    }
+
+    /* Következmény visszajelzés panel */
+    .feedback-card {
+      max-width: 920px;
+      margin: 0 auto;
+      border-radius: 24px;
+      padding: 24px 30px;
+      border: 2px solid #475569;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+    }
+
+    .feedback-pos {
+      background: rgba(6, 78, 59, 0.94);
+      border-color: #10b981;
+    }
+
+    .feedback-warn {
+      background: rgba(136, 19, 55, 0.94);
+      border-color: #f43f5e;
+    }
+
+    .feedback-neu {
+      background: rgba(12, 74, 110, 0.94);
+      border-color: #38bdf8;
+    }
+
+    .feedback-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .feedback-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .feedback-body {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 16px 20px;
+      font-size: 18px;
+      line-height: 1.48;
+      color: #f8fafc;
+      margin-bottom: 16px;
+    }
+
+    .discussion-box {
+      background: rgba(245, 158, 11, 0.16);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .discussion-badge {
+      background: #fbbf24;
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 18px;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .deltas-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .delta-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 16px;
+      border: 1px solid #475569;
+    }
+
+    .delta-plus {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+    }
+
+    .delta-minus {
+      background: rgba(244, 63, 94, 0.22);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: #fda4af;
+    }
+
+    .delta-zero {
+      background: rgba(51, 65, 85, 0.5);
+      color: #cbd5e1;
+    }
+
+    /* Záró értékelő képernyő */
+    .summary-card {
+      background: rgba(30, 41, 59, 0.95);
+      border: 2px solid #475569;
+      border-radius: 24px;
+      padding: 24px 30px;
+      max-width: 1120px;
+      margin: 0 auto;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.5);
+    }
+
+    .summary-scores {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .score-tile {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .history-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .lesson-takeaway {
+      background: rgba(14, 165, 233, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 16px;
+      color: #e0f2fe;
+    }
+
+    .footer-bar {
+      width: 100%;
+      background: rgba(2, 6, 23, 0.85);
+      border-top: 1px solid #1e293b;
+      padding: 8px 16px;
+      text-align: center;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    /* Reszponzív igazítás kisebb képernyőkre */
+    @media (max-width: 960px) {
+      .meters-grid {
+        grid-template-columns: 1fr;
+        max-width: 100%;
+      }
+      .station-top-card {
+        grid-template-columns: 1fr;
+      }
+      .options-grid, .steps-row, .deltas-grid, .summary-scores, .history-grid {
+        grid-template-columns: 1fr;
+      }
+      .intro-title {
+        font-size: 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FELSŐ ÁLLAPOTSOR -->
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <div class="brand-icon" aria-hidden="true">🏙️</div>
+        <div>
+          <div class="brand-sub">Etika 6. osztály • Szavazós játék</div>
+          <h1 class="brand-title">Városépítő és Technika</h1>
+        </div>
+      </div>
+
+      <!-- 3 Élő mutató -->
+      <div class="meters-grid">
+        <div class="meter-card">
+          <div class="meter-top">
+            <span style="color: #fda4af;">❤️ Élhetőség & Egészség</span>
+            <span id="val-livability" class="meter-val">50%</span>
+          </div>
+          <div class="meter-track">
+            <div id="bar-livability" class="meter-fill" style="width: 50%; background-color: #f43f5e;"></div>
+          </div>
+        </div>
+
+        <div class="meter-card">
+          <div class="meter-top">
+            <span style="color: #6ee7b7;">🌿 Környezet & Zöld</span>
+            <span id="val-environment" class="meter-val">50%</span>
+          </div>
+          <div class="meter-track">
+            <div id="bar-environment" class="meter-fill" style="width: 50%; background-color: #10b981;"></div>
+          </div>
+        </div>
+
+        <div class="meter-card">
+          <div class="meter-top">
+            <span style="color: #7dd3fc;">⚙️ Kényelem & Fejlődés</span>
+            <span id="val-convenience" class="meter-val">50%</span>
+          </div>
+          <div class="meter-track">
+            <div id="bar-convenience" class="meter-fill" style="width: 50%; background-color: #0ea5e9;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div id="round-badge" class="round-pill">Bevezető</div>
+        <button id="mute-toggle-btn" type="button" class="mute-btn" title="Hang ki/be">🔊</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- FŐ JÁTÉKTÉR -->
+  <main id="game-area" class="main-stage"></main>
+
+  <!-- LÁBLÉC -->
+  <footer class="footer-bar">
+    <strong style="color: #fbbf24;">Osztályszabály:</strong>
+    Előbb szavazzatok kézfeltartással (A, B vagy C), majd a győztes lehetőséget egy tanuló érinti meg a táblán!
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. HANGSZINTETIZÁTOR (Web Audio API - teljesen offline)
+      // =========================================================================
+      var audioCtx = null;
+      var isMuted = false;
+
+      function initAudio() {
+        try {
+          if (!audioCtx) {
+            var AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              audioCtx = new AudioCtx();
+            }
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (err) {
+          // Hang tiltva vagy nem támogatott - nem akasztja meg a játékot
+        }
+      }
+
+      function playSound(type) {
+        if (isMuted) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          var now = audioCtx.currentTime;
+
+          if (type === 'click') {
+            var osc = audioCtx.createOscillator();
+            var gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(760, now + 0.08);
+            gain.gain.setValueAtTime(0.16, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } else if (type === 'positive') {
+            var notesPos = [523.25, 659.25, 783.99];
+            for (var i = 0; i < notesPos.length; i++) {
+              var o1 = audioCtx.createOscillator();
+              var g1 = audioCtx.createGain();
+              o1.type = 'triangle';
+              o1.frequency.setValueAtTime(notesPos[i], now + i * 0.09);
+              g1.gain.setValueAtTime(0.16, now + i * 0.09);
+              g1.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.24);
+              o1.connect(g1);
+              g1.connect(audioCtx.destination);
+              o1.start(now + i * 0.09);
+              o1.stop(now + i * 0.09 + 0.24);
+            }
+          } else if (type === 'warning') {
+            var notesWarn = [330, 246.94];
+            for (var j = 0; j < notesWarn.length; j++) {
+              var o2 = audioCtx.createOscillator();
+              var g2 = audioCtx.createGain();
+              o2.type = 'sawtooth';
+              o2.frequency.setValueAtTime(notesWarn[j], now + j * 0.14);
+              g2.gain.setValueAtTime(0.11, now + j * 0.14);
+              g2.gain.exponentialRampToValueAtTime(0.001, now + j * 0.14 + 0.26);
+              o2.connect(g2);
+              g2.connect(audioCtx.destination);
+              o2.start(now + j * 0.14);
+              o2.stop(now + j * 0.14 + 0.26);
+            }
+          } else if (type === 'fanfare') {
+            var notesFan = [523.25, 659.25, 783.99, 1046.50];
+            for (var k = 0; k < notesFan.length; k++) {
+              var o3 = audioCtx.createOscillator();
+              var g3 = audioCtx.createGain();
+              o3.type = 'triangle';
+              o3.frequency.setValueAtTime(notesFan[k], now + k * 0.1);
+              g3.gain.setValueAtTime(0.18, now + k * 0.1);
+              g3.gain.exponentialRampToValueAtTime(0.001, now + k * 0.1 + 0.36);
+              o3.connect(g3);
+              g3.connect(audioCtx.destination);
+              o3.start(now + k * 0.1);
+              o3.stop(now + k * 0.1 + 0.36);
+            }
+          }
+        } catch (err) {
+          // Hanghiba figyelmen kívül hagyása
+        }
+      }
+
+      // =========================================================================
+      // 2. TISZTA, HIBAMENTES INLINE SVG ILLUSZTRÁCIÓK (9 ÁLLOMÁS)
+      // =========================================================================
+      var illustrations = {
+        urban: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#0284c7"/>' +
+          '<rect x="0" y="90" width="420" height="65" fill="#bae6fd"/>' +
+          '<circle cx="355" cy="42" r="22" fill="#fde047"/>' +
+          '<rect x="20" y="60" width="40" height="95" rx="3" fill="#475569"/>' +
+          '<rect x="68" y="42" width="44" height="113" rx="3" fill="#334155"/>' +
+          '<rect x="285" y="92" width="52" height="63" rx="4" fill="#f97316"/>' +
+          '<polygon points="280,92 311,70 342,92" fill="#9a3412"/>' +
+          '<circle cx="368" cy="115" r="24" fill="#16a34a"/>' +
+          '<rect x="364" y="135" width="8" height="20" fill="#78350f"/>' +
+          '<rect x="0" y="150" width="210" height="70" fill="#334155"/>' +
+          '<rect x="210" y="150" width="210" height="70" fill="#22c55e"/>' +
+          '<line x1="15" y1="182" x2="195" y2="182" stroke="#f8fafc" stroke-width="3" stroke-dasharray="14,10"/>' +
+          '<rect x="45" y="160" width="54" height="18" rx="5" fill="#ef4444"/>' +
+          '<circle cx="58" cy="180" r="6" fill="#0f172a"/><circle cx="86" cy="180" r="6" fill="#0f172a"/>' +
+          '<rect x="235" y="162" width="80" height="28" rx="5" fill="#0ea5e9"/>' +
+          '<circle cx="252" cy="192" r="7" fill="#0f172a"/><circle cx="300" cy="192" r="7" fill="#0f172a"/>' +
+          '<circle cx="352" cy="198" r="9" fill="none" stroke="#fef08a" stroke-width="3"/>' +
+          '<circle cx="382" cy="198" r="9" fill="none" stroke="#fef08a" stroke-width="3"/>' +
+          '<line x1="210" y1="15" x2="210" y2="215" stroke="#fde047" stroke-width="3" stroke-dasharray="8,6"/>' +
+          '</svg>',
+
+        lakeside: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#38bdf8"/>' +
+          '<circle cx="215" cy="48" r="20" fill="#fde047"/>' +
+          '<rect x="18" y="24" width="54" height="130" rx="3" fill="#64748b"/>' +
+          '<rect x="80" y="40" width="48" height="114" rx="3" fill="#475569"/>' +
+          '<rect x="28" y="36" width="10" height="10" fill="#fef08a"/><rect x="50" y="36" width="10" height="10" fill="#e2e8f0"/>' +
+          '<rect x="28" y="56" width="10" height="10" fill="#e2e8f0"/><rect x="50" y="56" width="10" height="10" fill="#fef08a"/>' +
+          '<rect x="180" y="130" width="240" height="30" fill="#4ade80"/>' +
+          '<rect x="265" y="102" width="54" height="38" rx="3" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>' +
+          '<polygon points="258,102 292,78 326,102" fill="#dc2626"/>' +
+          '<circle cx="235" cy="110" r="22" fill="#16a34a"/>' +
+          '<rect x="232" y="128" width="6" height="18" fill="#78350f"/>' +
+          '<circle cx="348" cy="106" r="24" fill="#15803d"/>' +
+          '<rect x="344" y="126" width="7" height="20" fill="#78350f"/>' +
+          '<rect x="0" y="152" width="420" height="68" fill="#0284c7"/>' +
+          '<rect x="295" y="148" width="65" height="9" rx="2" fill="#b45309"/>' +
+          '<line x1="382" y1="180" x2="376" y2="140" stroke="#65a30d" stroke-width="3"/>' +
+          '<line x1="392" y1="180" x2="394" y2="136" stroke="#65a30d" stroke-width="3"/>' +
+          '<line x1="402" y1="180" x2="408" y2="142" stroke="#65a30d" stroke-width="3"/>' +
+          '</svg>',
+
+        autonomous: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#0f172a"/>' +
+          '<rect x="25" y="42" width="55" height="120" fill="#1e293b"/>' +
+          '<rect x="95" y="28" width="70" height="134" fill="#334155"/>' +
+          '<rect x="260" y="38" width="65" height="124" fill="#1e293b"/>' +
+          '<rect x="340" y="55" width="55" height="107" fill="#334155"/>' +
+          '<rect x="0" y="160" width="420" height="60" fill="#1e293b"/>' +
+          '<line x1="0" y1="192" x2="420" y2="192" stroke="#38bdf8" stroke-width="3" stroke-dasharray="18,14"/>' +
+          '<rect x="115" y="106" width="165" height="60" rx="20" fill="#38bdf8"/>' +
+          '<rect x="132" y="116" width="130" height="25" rx="9" fill="#0f172a"/>' +
+          '<circle cx="248" cy="128" r="4" fill="#4ade80"/>' +
+          '<rect x="182" y="96" width="32" height="10" rx="4" fill="#f59e0b"/>' +
+          '<circle cx="152" cy="168" r="14" fill="#020617" stroke="#94a3b8" stroke-width="4"/>' +
+          '<circle cx="244" cy="168" r="14" fill="#020617" stroke="#94a3b8" stroke-width="4"/>' +
+          '<circle cx="358" cy="128" r="9" fill="#fbbf24"/>' +
+          '<rect x="351" y="139" width="14" height="24" rx="5" fill="#f43f5e"/>' +
+          '</svg>',
+
+        schoolyard: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#bae6fd"/>' +
+          '<rect x="120" y="24" width="180" height="82" rx="4" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>' +
+          '<polygon points="110,24 210,4 310,24" fill="#ea580c"/>' +
+          '<rect x="195" y="70" width="30" height="36" fill="#78350f"/>' +
+          '<rect x="0" y="106" width="210" height="114" fill="#22c55e"/>' +
+          '<circle cx="58" cy="92" r="32" fill="#15803d"/>' +
+          '<circle cx="84" cy="102" r="22" fill="#16a34a"/>' +
+          '<rect x="54" y="118" width="10" height="32" fill="#78350f"/>' +
+          '<circle cx="135" cy="172" r="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>' +
+          '<rect x="28" y="162" width="58" height="8" rx="2" fill="#b45309"/>' +
+          '<rect x="210" y="106" width="210" height="114" fill="#64748b"/>' +
+          '<rect x="275" y="84" width="44" height="76" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>' +
+          '<rect x="282" y="92" width="30" height="42" rx="3" fill="#0284c7"/>' +
+          '<rect x="335" y="150" width="62" height="14" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>' +
+          '<line x1="210" y1="106" x2="210" y2="220" stroke="#ffffff" stroke-width="3" stroke-dasharray="6,6"/>' +
+          '</svg>',
+
+        smartphones: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#1e1b4b"/>' +
+          '<rect x="48" y="28" width="96" height="164" rx="16" fill="#0f172a" stroke="#6366f1" stroke-width="4"/>' +
+          '<rect x="56" y="42" width="80" height="132" rx="8" fill="#312e81"/>' +
+          '<rect x="65" y="54" width="62" height="18" rx="6" fill="#f43f5e"/>' +
+          '<rect x="65" y="80" width="62" height="18" rx="6" fill="#38bdf8"/>' +
+          '<rect x="65" y="106" width="62" height="18" rx="6" fill="#fbbf24"/>' +
+          '<circle cx="210" cy="85" r="22" fill="#f43f5e"/>' +
+          '<circle cx="285" cy="92" r="19" fill="#fcd34d"/>' +
+          '<rect x="262" y="116" width="46" height="58" rx="14" fill="#0ea5e9"/>' +
+          '<circle cx="355" cy="92" r="19" fill="#fdba74"/>' +
+          '<rect x="332" y="116" width="46" height="58" rx="14" fill="#10b981"/>' +
+          '<rect x="268" y="32" width="46" height="24" rx="10" fill="#ffffff"/>' +
+          '<rect x="328" y="40" width="46" height="24" rx="10" fill="#fde047"/>' +
+          '</svg>',
+
+        inventions: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#064e3b"/>' +
+          '<rect x="30" y="28" width="160" height="164" rx="18" fill="#ffffff"/>' +
+          '<rect x="52" y="46" width="116" height="84" rx="12" fill="#fee2e2"/>' +
+          '<circle cx="110" cy="88" r="24" fill="#ef4444"/>' +
+          '<polyline points="72,88 95,88 102,72 112,102 118,88 148,88" fill="none" stroke="#ffffff" stroke-width="3"/>' +
+          '<rect x="65" y="146" width="90" height="24" rx="8" fill="#ef4444"/>' +
+          '<rect x="230" y="28" width="160" height="164" rx="18" fill="#e0f2fe"/>' +
+          '<rect x="230" y="130" width="160" height="62" rx="14" fill="#0284c7"/>' +
+          '<rect x="265" y="92" width="90" height="42" rx="16" fill="#f59e0b"/>' +
+          '<circle cx="292" cy="112" r="8" fill="#0f172a"/>' +
+          '<circle cx="328" cy="112" r="8" fill="#0f172a"/>' +
+          '<rect x="298" y="75" width="24" height="17" rx="4" fill="#10b981"/>' +
+          '</svg>',
+
+        repair: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#fef3c7"/>' +
+          '<rect x="0" y="168" width="420" height="52" fill="#d97706"/>' +
+          '<rect x="45" y="84" width="165" height="86" rx="6" fill="#fffbeb" stroke="#b45309" stroke-width="3"/>' +
+          '<polygon points="35,84 220,84 210,56 45,56" fill="#dc2626"/>' +
+          '<rect x="70" y="56" width="24" height="28" fill="#ffffff"/>' +
+          '<rect x="118" y="56" width="24" height="28" fill="#ffffff"/>' +
+          '<rect x="166" y="56" width="24" height="28" fill="#ffffff"/>' +
+          '<rect x="62" y="134" width="44" height="26" rx="4" fill="#92400e"/>' +
+          '<circle cx="74" cy="130" r="7" fill="#ef4444"/><circle cx="88" cy="130" r="7" fill="#22c55e"/><circle cx="98" cy="131" r="7" fill="#ef4444"/>' +
+          '<rect x="122" y="134" width="44" height="26" rx="4" fill="#92400e"/>' +
+          '<circle cx="134" cy="130" r="7" fill="#f59e0b"/><circle cx="148" cy="130" r="7" fill="#f59e0b"/>' +
+          '<circle cx="315" cy="110" r="54" fill="#0284c7"/>' +
+          '<circle cx="315" cy="110" r="22" fill="none" stroke="#fde047" stroke-width="9" stroke-dasharray="10,6"/>' +
+          '<line x1="285" y1="140" x2="345" y2="80" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>' +
+          '<circle cx="345" cy="80" r="12" fill="#ffffff"/>' +
+          '</svg>',
+
+        blackout: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#090d16"/>' +
+          '<rect x="28" y="26" width="110" height="120" rx="8" fill="#1e293b" stroke="#475569" stroke-width="4"/>' +
+          '<circle cx="62" cy="58" r="14" fill="#fde047"/>' +
+          '<polygon points="95,90 80,115 93,115 85,138 108,110 94,110" fill="#f59e0b"/>' +
+          '<line x1="74" y1="90" x2="114" y2="138" stroke="#ef4444" stroke-width="4"/>' +
+          '<ellipse cx="275" cy="130" rx="115" ry="70" fill="#f59e0b" opacity="0.18"/>' +
+          '<rect x="165" y="160" width="220" height="16" rx="6" fill="#78350f"/>' +
+          '<rect x="265" y="114" width="20" height="46" rx="3" fill="#fef3c7"/>' +
+          '<ellipse cx="275" cy="100" rx="7" ry="12" fill="#fbbf24"/>' +
+          '<circle cx="215" cy="150" r="8" fill="#ef4444"/>' +
+          '<circle cx="325" cy="150" r="8" fill="#22c55e"/>' +
+          '</svg>',
+
+        factory: '<svg viewBox="0 0 420 220" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect width="420" height="220" fill="#0369a1"/>' +
+          '<rect x="0" y="168" width="420" height="52" fill="#16a34a"/>' +
+          '<line x1="65" y1="168" x2="65" y2="82" stroke="#f8fafc" stroke-width="5"/>' +
+          '<line x1="65" y1="82" x2="65" y2="46" stroke="#ffffff" stroke-width="4"/>' +
+          '<line x1="65" y1="82" x2="96" y2="100" stroke="#ffffff" stroke-width="4"/>' +
+          '<line x1="65" y1="82" x2="34" y2="100" stroke="#ffffff" stroke-width="4"/>' +
+          '<rect x="135" y="92" width="215" height="78" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="3"/>' +
+          '<polygon points="145,92 170,66 235,66 215,92" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>' +
+          '<polygon points="245,92 270,66 335,66 315,92" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2"/>' +
+          '<circle cx="242" cy="132" r="22" fill="#dcfce7"/>' +
+          '<circle cx="242" cy="132" r="10" fill="#16a34a"/>' +
+          '<circle cx="382" cy="138" r="22" fill="#15803d"/>' +
+          '<rect x="379" y="156" width="6" height="14" fill="#78350f"/>' +
+          '</svg>'
+      };
+
+      // =========================================================================
+      // 3. A 9 DÖNTÉSI HELYZET ADATAI (Benne 3 „látszólagos visszalépés” állomás)
+      // =========================================================================
+      var scenarios = [
+        {
+          round: 1,
+          badge: "1. ÁLLOMÁS • VÁROSÉPÍTÉS (BRASÍLIA vs. BOGOTÁ)",
+          isStepBackTheme: false,
+          art: illustrations.urban,
+          title: "Új városnegyed tervezése a semmiből",
+          situation: "Ti vagytok a város főépítészei! Egy vadonatúj városnegyedet építetek 20 ezer embernek. Hogyan alakítjátok ki az utcákat és a közlekedést?",
+          options: [
+            {
+              letter: "A",
+              title: "Brasília autópályái",
+              desc: "8 sávos gyorsforgalmi utak és óriási parkolók mindenhol – viszont nincsenek járdák, zebrák és bicikliutak.",
+              effects: { livability: -20, environment: -25, convenience: 25 },
+              outcomeType: "warning",
+              consequenceTitle: "A régi Brasília hibájába estetek!",
+              consequenceText: "Autóval szupergyorsan lehet száguldani, de aki gyalog vagy biciklivel indulna el, életveszélyben érzi magát. A kipufogógáz és a zaj ellepte a városrészt!"
+            },
+            {
+              letter: "B",
+              title: "Bogotá zöld tömegközlekedése",
+              desc: "Széles, árnyékos járdák, védett kerékpársávok, gyors buszfolyosók és parkok – kevesebb sáv marad az autóknak.",
+              effects: { livability: 20, environment: 20, convenience: -5 },
+              outcomeType: "positive",
+              consequenceTitle: "Élhető, emberközpontú várost építettetek!",
+              consequenceText: "Bogotá polgármesterének igaza lett: itt még a gazdagok is szívesen szállnak buszra vagy biciklire! Tiszta a levegő, biztonságban sétálnak a gyerekek."
+            },
+            {
+              letter: "C",
+              title: "Vegyes okosváros",
+              desc: "Normál kétsávos utak, keskeny felfestett biciklisávok az út szélén és néhány kisebb park.",
+              effects: { livability: 5, environment: 5, convenience: 10 },
+              outcomeType: "neutral",
+              consequenceTitle: "Középutas megoldás született",
+              consequenceText: "Mindenki elfér valahogy: van járda is, autóút is. Csúcsidőben ugyan kialakulnak kisebb dugók, de működik a városrész."
+            }
+          ],
+          discussionPrompt: "Szerintetek miért mondják, hogy az a fejlett város, ahol a gazdagok is busszal és biciklivel járnak?"
+        },
+        {
+          round: 2,
+          badge: "2. ÁLLOMÁS • LÁTSZÓLAGOS VISSZALÉPÉS? (TÓPARTI FEJLESZTÉS)",
+          isStepBackTheme: true,
+          art: illustrations.lakeside,
+          title: "Tóparti fejlesztés: Hatalmas lakótelep vagy kis kertes házak?",
+          situation: "A város legszebb tópartjára befektetők érkeznek. A 15 emeletes okos-lakótelep sok lakást és adót hozna – a kis kertes házak, a nádas és a tanösvény megőrzése viszont „régimódinak” tűnik. Mit választotok?",
+          options: [
+            {
+              letter: "A",
+              title: "15 emeletes okos-lakótelep",
+              desc: "Hatalmas, csillogó toronyházak közvetlenül a vízparton, lebetonozott sétánnyal és több száz parkolóhellyel.",
+              effects: { livability: -20, environment: -25, convenience: 25 },
+              outcomeType: "warning",
+              consequenceTitle: "Eltűnt a tópart varázsa és élővilága!",
+              consequenceText: "Rengeteg lakás épült lifttel és mélygarázzsal, de a betonmonstrumok árnyékot vetnek a vízre, elpusztult a nádas, és zsúfolt parkolóvá vált a part."
+            },
+            {
+              letter: "B",
+              title: "Kis kertes házak, nádas és tanösvény megőrzése",
+              desc: "Kevesebb lakás és lassabb tempó – viszont megmarad a csend, a madárvilág, a tiszta víz és a szomszédok közössége.",
+              effects: { livability: 25, environment: 25, convenience: -5 },
+              outcomeType: "positive",
+              consequenceTitle: "A látszólagos „visszalépés” valójában előrelépés volt!",
+              consequenceText: "Elsőre úgy tűnt, lemondtatok a nagy fejlődésről. Valójában megőriztétek a tiszta vizet, a csendet és egy olyan barátságos környéket, ahol az emberek segítik egymást!"
+            },
+            {
+              letter: "C",
+              title: "Üvegfalú luxusszálloda",
+              desc: "Nagy szállodakomplexum épül saját zárt stranddal, a nádas felét kivágják a hajókikötő kedvéért.",
+              effects: { livability: -5, environment: -15, convenience: 10 },
+              outcomeType: "neutral",
+              consequenceTitle: "Csak keveseknek jutott a partból",
+              consequenceText: "A turisták élvezik a luxust, de a helyi lakosok és a vízimadarak kiszorultak a part nagy részéről."
+            }
+          ],
+          discussionPrompt: "Mikor mondhatjuk azt egy hatalmas, csillogó építkezésre, hogy valójában ront az életminőségünkön?"
+        },
+        {
+          round: 3,
+          badge: "3. ÁLLOMÁS • KÖZLEKEDÉS JÖVŐJE",
+          isStepBackTheme: false,
+          art: illustrations.autonomous,
+          title: "Hogyan közlekedjünk a belvárosban?",
+          situation: "A város forgalma egyre nagyobb. Egy tech-cég felajánlja a vezető nélküli járművek bevezetését. Melyik közlekedési tervet támogatjátok?",
+          options: [
+            {
+              letter: "A",
+              title: "Csak önvezető autók mindenhol",
+              desc: "Mindenki saját önvezető robotautóval jár háztól házig, a járdákat és biciklisávokat is autósávvá alakítjuk.",
+              effects: { livability: -15, environment: -10, convenience: 25 },
+              outcomeType: "warning",
+              consequenceTitle: "Robotautó-dugók alakultak ki!",
+              consequenceText: "Kényelmes hátradőlni az autóban, de mivel mindenki külön kocsival utazik, ugyanakkora a dugó, a gyalogosok pedig kiszorultak az utcáról."
+            },
+            {
+              letter: "B",
+              title: "Önálló önvezető kisbuszok + bicikliutak",
+              desc: "Okos, felügyelt elektromos kisbuszok járnak sűrűn, mellettük biztonságos kerékpárutak és sétálóutcák várják a lakókat.",
+              effects: { livability: 20, environment: 20, convenience: 10 },
+              outcomeType: "positive",
+              consequenceTitle: "Tiszta, gyors és biztonságos közlekedés!",
+              consequenceText: "A szenzorok összehangolják a kisbuszokat, csökkent a balesetek száma, és a biciklisek is biztonságban tekerhetnek!"
+            },
+            {
+              letter: "C",
+              title: "Régi autók korlátozás nélkül",
+              desc: "Nem vezetünk be semmilyen újítást, maradjon minden régi benzin- és dízelautó a belvárosban is.",
+              effects: { livability: -10, environment: -20, convenience: -10 },
+              outcomeType: "warning",
+              consequenceTitle: "Szmog és zaj a belvárosban!",
+              consequenceText: "A régi járművek füstje rontja a levegőt, és a város lemaradt a hasznos, környezetbarát közlekedési megoldásokról."
+            }
+          ],
+          discussionPrompt: "Ha egy vezető nélküli jármű balesetet okoz, szerintetek ki a felelős: a programozó, a tulajdonos vagy maga a gép?"
+        },
+        {
+          round: 4,
+          badge: "4. ÁLLOMÁS • LÁTSZÓLAGOS VISSZALÉPÉS? (ISKOLAUDVAR)",
+          isStepBackTheme: true,
+          art: illustrations.schoolyard,
+          title: "Iskolaudvar felújítása: Okos-udvar vagy árnyas fák?",
+          situation: "Az iskola nagy támogatást nyert az udvar felújítására! Két terv verseng: egy lebetonozott „okos-udvar” wifi-padokkal és kültéri kijelzőkkel, vagy egy hagyományos, fás, füves udvar telefonmentes pihenőzónával.",
+          options: [
+            {
+              letter: "A",
+              title: "Teljesen lebetonozott „okos-udvar”",
+              desc: "Térkövezett udvar digitális óriáskijelzőkkel, napelemes wifi-padokkal és kültéri telefontöltő állomásokkal.",
+              effects: { livability: -20, environment: -15, convenience: 25 },
+              outcomeType: "warning",
+              consequenceTitle: "A szünetben is mindenki a képernyőt bámulja!",
+              consequenceText: "Szuper a wifi és mindig fel van töltve a mobil, de a beton nyáron forró, eltűntek a fák, és a diákok szünetben sem mozognak vagy beszélgetnek."
+            },
+            {
+              letter: "B",
+              title: "Árnyas fák, füves focipálya, fa mászóka és telefonmentes zóna",
+              desc: "Elsőre „régimódinak” tűnik wifi és kijelzők nélkül – viszont hűs árnyékot ad, mozgásra és valódi beszélgetésekre ösztönöz.",
+              effects: { livability: 25, environment: 20, convenience: -5 },
+              outcomeType: "positive",
+              consequenceTitle: "A „régimódi” udvar lett a diákok kedvence!",
+              consequenceText: "Bár nincs kültéri töltő és digitális fal, a gyerekek kiszaladnak focizni, nevetnek a fák alatt, és sokkal kipihentebben ülnek vissza az órákra!"
+            },
+            {
+              letter: "C",
+              title: "Fedett műfüves csarnok",
+              desc: "Zárt, klimatizált csarnokot építünk mesterséges világítással, így az időjárástól függetlenül lehet sportolni.",
+              effects: { livability: 5, environment: -10, convenience: 15 },
+              outcomeType: "neutral",
+              consequenceTitle: "Időjárásálló, de hiányzik a friss levegő",
+              consequenceText: "Esőben is jó bent sportolni, de napsütésben is zárt falak között maradnak a diákok a fák és a madárcsicsergés helyett."
+            }
+          ],
+          discussionPrompt: "Ti melyik iskolaudvaron töltenétek szívesebben a 15 perces nagyszünetet, és miért?"
+        },
+        {
+          round: 5,
+          badge: "5. ÁLLOMÁS • OKOSESZKÖZÖK A MINDENNAPOKBAN",
+          isStepBackTheme: false,
+          art: illustrations.smartphones,
+          title: "Okoseszközök a mindennapokban",
+          situation: "A diákok naponta több mint 5 órát töltenek telefon és tablet előtt, szünetben sem beszélgetnek egymással. Hogyan dönt az osztály?",
+          options: [
+            {
+              letter: "A",
+              title: "Korlátlan mobilhasználat mindenhol",
+              desc: "Órán, szünetben és étkezés közben is szabadon mehet a videózás és a játék, hiszen ez a digitális kor.",
+              effects: { livability: -20, environment: -5, convenience: 20 },
+              outcomeType: "warning",
+              consequenceTitle: "A technika lett az úr!",
+              consequenceText: "Mindenki azonnal elérhető online, de sok gyereknek romlott a szeme, görnyedt a tartása, és alig maradt élő baráti beszélgetés."
+            },
+            {
+              letter: "B",
+              title: "Tudatos digitális egyensúly",
+              desc: "„Jó szolga, de rossz úr”: szünetekben és családi vacsoránál félretesszük a mobilt, tanulásra és alkotásra viszont okosan használjuk.",
+              effects: { livability: 20, environment: 5, convenience: 10 },
+              outcomeType: "positive",
+              consequenceTitle: "Megtaláltátok az arany középutat!",
+              consequenceText: "Kihasználjátok az okoseszközök előnyeit (gyors tudás, digitális alkotás), de marad idő a mozgásra és az egymásra figyelésre is!"
+            },
+            {
+              letter: "C",
+              title: "Teljes tiltás az egész városban",
+              desc: "Szedjünk össze minden telefont és számítógépet, kapcsoljuk le az iskolai internetet is!",
+              effects: { livability: -10, environment: 10, convenience: -25 },
+              outcomeType: "warning",
+              consequenceTitle: "Átestetek a ló túloldalára!",
+              consequenceText: "Többet beszélgettek ugyan, de egy egyszerű kutatómunkához is órákig kell könyvtárba járni."
+            }
+          ],
+          discussionPrompt: "Miből vehető észre valakin, hogy már nem ő irányítja a telefonját, hanem a telefon irányítja őt?"
+        },
+        {
+          round: 6,
+          badge: "6. ÁLLOMÁS • TALÁLMÁNYOK PÁLYÁZATA",
+          isStepBackTheme: false,
+          art: illustrations.inventions,
+          title: "Találmányok pályázata – mire adjunk támogatást?",
+          situation: "A város fejlesztési alapjából egy nagy találmány-csomagot támogathattok. Melyiket szavazza meg az osztály?",
+          options: [
+            {
+              letter: "A",
+              title: "Defibrillátor hálózat & bionikus eszközök",
+              desc: "Életmentő automata defibrillátorok minden iskolába és középületbe, plusz bionikus segédeszközök a fogyatékossággal élőknek.",
+              effects: { livability: 30, environment: 5, convenience: 10 },
+              outcomeType: "positive",
+              consequenceTitle: "Valódi emberi életeket mentetek!",
+              consequenceText: "A defibrillátorok több ember életét is megmentették, a mozgás- és látássérült lakók pedig önállóan, teljes életet élhetnek!"
+            },
+            {
+              letter: "B",
+              title: "Óceántisztító és folyótisztító robot",
+              desc: "Napelemes vízi robotok gyűjtik össze a műanyag szemetet a folyókból és tavakból.",
+              effects: { livability: 15, environment: 30, convenience: 5 },
+              outcomeType: "positive",
+              consequenceTitle: "Kristálytiszta vizek és visszatérő élővilág!",
+              consequenceText: "A robotok megtisztították a vizeket a műanyagtól, visszatértek a halak és a vízimadarak!"
+            },
+            {
+              letter: "C",
+              title: "Csak szórakoztató VR-kütyük mindenkinek",
+              desc: "Virtuális valóság szemüvegek és lebegő szobai kiszolgáló kütyük, hogy ki se kelljen mozdulni a szobából.",
+              effects: { livability: -20, environment: -15, convenience: 25 },
+              outcomeType: "warning",
+              consequenceTitle: "Elkényelmesedett a város!",
+              consequenceText: "Nagyon látványos a virtuális játék, de az emberek alig mozognak a valódi világban, a rengeteg akkumulátor pedig szennyezi a környezetet."
+            }
+          ],
+          discussionPrompt: "Mi a különbség egy életmentő vagy környezetvédő találmány és egy olyan kütyü között, ami csak elkényelmesít?"
+        },
+        {
+          round: 7,
+          badge: "7. ÁLLOMÁS • LÁTSZÓLAGOS VISSZALÉPÉS? (BEVÁSÁRLÁS ÉS JAVÍTÁS)",
+          isStepBackTheme: true,
+          art: illustrations.repair,
+          title: "Bevásárlás és javítás: Automatizált pláza vagy Javítóműhely?",
+          situation: "Elromlik a biciklid váltója vagy a kenyérpirító. Két irányba fejlődhet a város: egy óriási, automata pláza olcsó, eldobható árukkal, vagy egy helyi termelői piac és közösségi javítóműhely („Repair Café”).",
+          options: [
+            {
+              letter: "A",
+              title: "Óriási automatizált pláza eldobható olcsó árukkal",
+              desc: "Pénztáros nélkül, pillanatok alatt vehetsz olcsó műanyag holmikat – ha elromlik, kidobod és veszel egy újat.",
+              effects: { livability: -15, environment: -30, convenience: 25 },
+              outcomeType: "warning",
+              consequenceTitle: "Megtelt a szeméttelep!",
+              consequenceText: "Villámgyors a vásárlás, de hegyekben áll az eldobott elektronikai és műanyag hulladék, a helyi kisboltok pedig bezártak."
+            },
+            {
+              letter: "B",
+              title: "Helyi termelői piac és közösségi javítóműhely („Repair Café”)",
+              desc: "Lassabb és kevésbé futurisztikus: helyi gazdáktól vásároltok, a mesterek pedig megtanítják megjavítani a régi biciklit, telefont.",
+              effects: { livability: 25, environment: 25, convenience: -5 },
+              outcomeType: "positive",
+              consequenceTitle: "A „régimódi” javítás megmentette a környezetet és a közösséget!",
+              consequenceText: "Bár több időt igényel, mint egy kattintás a plázában, alig termeltek szemetet, helyben marad a pénz, és a fiatalok hasznos mesterfogásokat tanultak!"
+            },
+            {
+              letter: "C",
+              title: "Csak drónos házhozszállítás",
+              desc: "Mindent drónokkal hozatsz házhoz távoli raktárakból, a hibás dolgokat pedig visszaküldöd.",
+              effects: { livability: -5, environment: -10, convenience: 15 },
+              outcomeType: "neutral",
+              consequenceTitle: "Kényelmes, de sok csomagolással és zajjal jár",
+              consequenceText: "Nem kell kimozdulni otthonról, de zúgnak a drónok az égen, és rengeteg csomagolóanyag keletkezik."
+            }
+          ],
+          discussionPrompt: "Miért szoktak ma az emberek inkább újat venni ahelyett, hogy megjavíttatnák a régi eszközeiket?"
+        },
+        {
+          round: 8,
+          badge: "8. ÁLLOMÁS • 24 ÓRÁS ÁRAMSZÜNET PRÓBÁJA",
+          isStepBackTheme: false,
+          art: illustrations.blackout,
+          title: "24 órás áramszünet egy nagy vihar után!",
+          situation: "Egy nyári vihar megrongálta a távvezetékeket: egy teljes napig nincs áram, sem mobilinternet a városban. Hogyan reagálnak a lakók?",
+          options: [
+            {
+              letter: "A",
+              title: "Pánik és teljes leállás",
+              desc: "Senki nem tudja, mit csináljon telefon és internet nélkül; mindenki otthon unatkozik vagy veszekszik.",
+              effects: { livability: -20, environment: 0, convenience: -15 },
+              outcomeType: "warning",
+              consequenceTitle: "Kiderült, mennyire kiszolgáltatottak vagyunk!",
+              consequenceText: "Áram és internet nélkül sokan még egy egyszerű társasjátékot vagy beszélgetést sem tudtak kezdeményezni."
+            },
+            {
+              letter: "B",
+              title: "Közösségi összefogás, társasjáték, gyertyafény",
+              desc: "A kórházak napelemes akkumulátorról mennek, otthon pedig előkerülnek a társasjátékok, a gyertyák, és a szomszédok segítenek egymásnak.",
+              effects: { livability: 25, environment: 10, convenience: -5 },
+              outcomeType: "positive",
+              consequenceTitle: "Példás összetartás és emlékezetes este!",
+              consequenceText: "Bár egy napig nem volt internet, a város biztonságban maradt, a családok pedig nagyokat nevettek társasjátékozás közben!"
+            },
+            {
+              letter: "C",
+              title: "Dízelgenerátorok minden sarokra",
+              desc: "Minden ház elé hangos, benzin- és dízelüzemű generátorokat állítanak, hogy tovább mehessen a tévé és a klíma.",
+              effects: { livability: -15, environment: -25, convenience: 10 },
+              outcomeType: "warning",
+              consequenceTitle: "Büdös füst és fülsiketítő zaj!",
+              consequenceText: "Volt ugyan áram a tévéhez, de a füst és a motorzaj miatt ablakot sem lehetett nyitni egész éjjel."
+            }
+          ],
+          discussionPrompt: "Ti mit csinálnátok otthon, ha ma este 6-tól holnap reggelig nem lenne sem áram, sem internet?"
+        },
+        {
+          round: 9,
+          badge: "9. ÁLLOMÁS • A JÖVŐ GYÁRA (ZÁRÓ DÖNTÉS)",
+          isStepBackTheme: false,
+          art: illustrations.factory,
+          title: "A jövő gyára – milyen üzemet engedélyeztek?",
+          situation: "Az utolsó döntés! Egy nagy vállalat engedélyt kér tőletek, hogy új gyárat nyisson a város határában. Melyik tervre nyomjátok rá a pecsétet?",
+          options: [
+            {
+              letter: "A",
+              title: "Olcsó, gyors, környezetszennyező gyártás",
+              desc: "Tömegével gyártja az olcsó, nem javítható műanyag kütyüket, a szennyvizet pedig szűrés nélkül engedi el.",
+              effects: { livability: -20, environment: -30, convenience: 15 },
+              outcomeType: "warning",
+              consequenceTitle: "Súlyos környezetszennyezés és hulladékhegy!",
+              consequenceText: "Olcsók lettek a termékek, de megbetegedett a folyó, és megtelt a szeméttelep eldobott műanyaggal."
+            },
+            {
+              letter: "B",
+              title: "Napelemes, újrahasznosító üzem",
+              desc: "Napenergiával működik, újrahasznosított anyagokból készít tartós, otthon is javítható eszközöket, és megőrzi a munkahelyeket.",
+              effects: { livability: 20, environment: 25, convenience: 15 },
+              outcomeType: "positive",
+              consequenceTitle: "Igazi jövőbe mutató gyárat alapítottatok!",
+              consequenceText: "Ez a technika egyszerre okos, tartós, környezetbarát és emberközpontú – pont ilyen felelős újításokra van szüksége a világnak!"
+            },
+            {
+              letter: "C",
+              title: "Teljes robotizáció emberi munka nélkül",
+              desc: "Egyetlen ember sem dolgozik a gyárban, mindent robotok csinálnak éjjel-nappal, a helyi munkások állás nélkül maradnak.",
+              effects: { livability: -15, environment: 0, convenience: 20 },
+              outcomeType: "warning",
+              consequenceTitle: "Sokan elveszítették a megélhetésüket!",
+              consequenceText: "A robotok megállás nélkül termelnek, de több száz család maradt munka és jövedelem nélkül a városban."
+            }
+          ],
+          discussionPrompt: "Milyen szempontok alapján döntitek el a jövőben, hogy egy új kütyüre tényleg szükségetek van-e?"
+        }
+      ];
+
+      // =========================================================================
+      // 4. JÁTÉKÁLLAPOT ÉS VEZÉRLÉS
+      // =========================================================================
+      var state = {
+        screen: 'intro',
+        currentRoundIndex: 0,
+        livability: 50,
+        environment: 50,
+        convenience: 50,
+        lastChoice: null,
+        lastScenario: null,
+        activeScenarios: [],
+        history: []
+      };
+
+      function shuffleArray(arr) {
+        var copy = arr.slice();
+        for (var i = copy.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      function buildShuffledScenarios() {
+        var letters = ['A', 'B', 'C'];
+        var result = [];
+        for (var i = 0; i < scenarios.length; i++) {
+          var orig = scenarios[i];
+          var shuffledOpts = shuffleArray(orig.options);
+          var labeledOpts = [];
+          for (var k = 0; k < shuffledOpts.length; k++) {
+            var optCopy = {};
+            for (var prop in shuffledOpts[k]) {
+              if (Object.prototype.hasOwnProperty.call(shuffledOpts[k], prop)) {
+                optCopy[prop] = shuffledOpts[k][prop];
+              }
+            }
+            optCopy.letter = letters[k];
+            labeledOpts.push(optCopy);
+          }
+          result.push({
+            round: orig.round,
+            badge: orig.badge,
+            isStepBackTheme: orig.isStepBackTheme,
+            art: orig.art,
+            title: orig.title,
+            situation: orig.situation,
+            options: labeledOpts,
+            discussionPrompt: orig.discussionPrompt
+          });
+        }
+        return result;
+      }
+
+      function clamp(val) {
+        return Math.max(0, Math.min(100, val));
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function updateMetersUI() {
+        var meters = [
+          { id: 'livability', val: state.livability, baseColor: '#f43f5e' },
+          { id: 'environment', val: state.environment, baseColor: '#10b981' },
+          { id: 'convenience', val: state.convenience, baseColor: '#0ea5e9' }
+        ];
+
+        for (var i = 0; i < meters.length; i++) {
+          var m = meters[i];
+          var valEl = document.getElementById('val-' + m.id);
+          var barEl = document.getElementById('bar-' + m.id);
+          if (valEl && barEl) {
+            valEl.textContent = m.val + '%';
+            barEl.style.width = m.val + '%';
+            if (m.val <= 25) {
+              barEl.style.backgroundColor = '#dc2626';
+              valEl.style.color = '#fda4af';
+            } else if (m.val >= 75) {
+              barEl.style.backgroundColor = m.baseColor;
+              valEl.style.color = '#fde047';
+            } else {
+              barEl.style.backgroundColor = m.baseColor;
+              valEl.style.color = '#ffffff';
+            }
+          }
+        }
+
+        var badgeEl = document.getElementById('round-badge');
+        if (badgeEl) {
+          if (state.screen === 'question' || state.screen === 'consequence') {
+            badgeEl.textContent = (state.currentRoundIndex + 1) + ' / ' + scenarios.length + '. állomás';
+          } else if (state.screen === 'summary') {
+            badgeEl.textContent = 'Végeredmény';
+          } else {
+            badgeEl.textContent = 'Bevezető';
+          }
+        }
+      }
+
+      function startGame() {
+        playSound('click');
+        state.screen = 'question';
+        state.currentRoundIndex = 0;
+        state.livability = 50;
+        state.environment = 50;
+        state.convenience = 50;
+        state.lastChoice = null;
+        state.lastScenario = null;
+        state.activeScenarios = buildShuffledScenarios();
+        state.history = [];
+        updateMetersUI();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function selectOption(optionIndex) {
+        var scenario = state.activeScenarios[state.currentRoundIndex];
+        var choice = scenario.options[optionIndex];
+        if (!choice) return;
+
+        state.livability = clamp(state.livability + choice.effects.livability);
+        state.environment = clamp(state.environment + choice.effects.environment);
+        state.convenience = clamp(state.convenience + choice.effects.convenience);
+        state.lastChoice = choice;
+        state.lastScenario = scenario;
+        state.history.push({
+          round: scenario.round,
+          title: scenario.title,
+          choiceTitle: choice.title,
+          letter: choice.letter,
+          outcomeType: choice.outcomeType
+        });
+
+        state.screen = 'consequence';
+        updateMetersUI();
+
+        if (choice.outcomeType === 'positive') {
+          playSound('positive');
+        } else if (choice.outcomeType === 'warning') {
+          playSound('warning');
+        } else {
+          playSound('click');
+        }
+
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function nextRound() {
+        playSound('click');
+        if (state.currentRoundIndex + 1 < scenarios.length) {
+          state.currentRoundIndex += 1;
+          state.screen = 'question';
+        } else {
+          state.screen = 'summary';
+          playSound('fanfare');
+        }
+        updateMetersUI();
+        render();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function formatDelta(num) {
+        if (num > 0) return '+' + num + '%';
+        if (num < 0) return num + '%';
+        return '0%';
+      }
+
+      function deltaClass(num) {
+        if (num > 0) return 'delta-pill delta-plus';
+        if (num < 0) return 'delta-pill delta-minus';
+        return 'delta-pill delta-zero';
+      }
+
+      // =========================================================================
+      // 5. KÉPERNYŐK MEGJELENÍTÉSE
+      // =========================================================================
+      function render() {
+        var container = document.getElementById('game-area');
+        if (!container) return;
+
+        // --- 1. KEZDŐKÉPERNYŐ ---
+        if (state.screen === 'intro') {
+          container.innerHTML =
+            '<div class="intro-card panel-anim">' +
+              '<div class="intro-pill">👥 Közös osztályszavazás • 9 képes döntési állomás</div>' +
+              '<h2 class="intro-title">Milyen várost és jövőt építetek?</h2>' +
+              '<p class="intro-lead">' +
+                'Kilenc etikai döntési helyzet következik! Vigyázat: néha az tűnik haladásnak, ami csillogóbb és gyorsabb – máskor viszont a ' +
+                '<strong style="color: #fcd34d;">látszólagos „visszalépés”</strong> (kisebb házak, árnyas fák, javítóműhely) teszi igazán élhetővé a várost!' +
+              '</p>' +
+              '<div class="steps-row">' +
+                '<div class="step-box">' +
+                  '<div class="step-head" style="color: #fbbf24;">1. Nézzétek meg a képet</div>' +
+                  '<p class="step-text">Olvassátok el közösen a helyzetet és a 3 lehetőséget (A, B, C).</p>' +
+                '</div>' +
+                '<div class="step-box">' +
+                  '<div class="step-head" style="color: #38bdf8;">2. Szavazzatok némán</div>' +
+                  '<p class="step-text">Kézfeltartással döntsétek el, melyik utat választja az osztály!</p>' +
+                '</div>' +
+                '<div class="step-box">' +
+                  '<div class="step-head" style="color: #34d399;">3. Érintsétek meg</div>' +
+                  '<p class="step-text">Egy tanuló kijön a táblához, és megérinti a győztes kártyát.</p>' +
+                '</div>' +
+              '</div>' +
+              '<button id="btn-start-game" type="button" class="btn-primary">' +
+                '<span>Játék indítása (9 állomás)</span>' +
+                '<span>▶</span>' +
+              '</button>' +
+            '</div>';
+
+          var startBtn = document.getElementById('btn-start-game');
+          if (startBtn) {
+            startBtn.addEventListener('click', startGame);
+          }
+          return;
+        }
+
+        // --- 2. DÖNTÉSI HELYZET KÉPERNYŐ ---
+        if (state.screen === 'question') {
+          var s = state.activeScenarios[state.currentRoundIndex];
+          var letterBgColors = ['#f59e0b', '#38bdf8', '#10b981'];
+
+          var optionsHtml = '';
+          for (var i = 0; i < s.options.length; i++) {
+            var opt = s.options[i];
+            optionsHtml +=
+              '<button type="button" class="option-card" data-opt-index="' + i + '">' +
+                '<div>' +
+                  '<div class="option-head">' +
+                    '<span class="letter-box" style="background-color: ' + letterBgColors[i] + ';">' + escapeHtml(opt.letter) + '</span>' +
+                    '<h3 class="option-title">' + escapeHtml(opt.title) + '</h3>' +
+                  '</div>' +
+                  '<p class="option-desc">' + escapeHtml(opt.desc) + '</p>' +
+                '</div>' +
+                '<div class="option-footer">' +
+                  '<span>Ezt választjuk</span>' +
+                  '<span>➜</span>' +
+                '</div>' +
+              '</button>';
+          }
+
+          container.innerHTML =
+            '<div class="panel-anim">' +
+              '<div class="station-top-card' + (s.isStepBackTheme ? ' step-back-border' : '') + '">' +
+                '<div>' +
+                  '<div class="station-meta">' +
+                    '<span class="station-badge' + (s.isStepBackTheme ? ' step-back' : '') + '">' + escapeHtml(s.badge) + '</span>' +
+                    '<span style="color: #94a3b8; font-weight: 700; font-size: 13px;">Szavazzatok: A, B vagy C?</span>' +
+                  '</div>' +
+                  '<h2 class="station-title">' + escapeHtml(s.title) + '</h2>' +
+                  '<p class="station-desc">' + escapeHtml(s.situation) + '</p>' +
+                '</div>' +
+                '<div class="art-frame">' + s.art + '</div>' +
+              '</div>' +
+              '<div class="options-grid">' + optionsHtml + '</div>' +
+            '</div>';
+
+          var optButtons = container.querySelectorAll('.option-card');
+          for (var b = 0; b < optButtons.length; b++) {
+            optButtons[b].addEventListener('click', function () {
+              var idx = parseInt(this.getAttribute('data-opt-index'), 10);
+              selectOption(idx);
+            });
+          }
+          return;
+        }
+
+        // --- 3. KÖVETKEZMÉNY ÉS OSZTÁLYKÉRDÉS ---
+        if (state.screen === 'consequence') {
+          var c = state.lastChoice;
+          var sc = state.lastScenario;
+          var isPos = c.outcomeType === 'positive';
+          var isWarn = c.outcomeType === 'warning';
+
+          var cardClass = isPos ? 'feedback-card feedback-pos panel-anim'
+            : isWarn ? 'feedback-card feedback-warn panel-anim'
+            : 'feedback-card feedback-neu panel-anim';
+
+          var iconBg = isPos ? '#10b981' : isWarn ? '#f43f5e' : '#38bdf8';
+          var iconChar = isPos ? '✔' : isWarn ? '⚠' : '⚖';
+          var isLast = (state.currentRoundIndex + 1) >= scenarios.length;
+
+          container.innerHTML =
+            '<div class="' + cardClass + '">' +
+              '<div class="feedback-header">' +
+                '<div class="feedback-icon" style="background-color: ' + iconBg + '; color: #0f172a; font-weight: 800;">' + iconChar + '</div>' +
+                '<div>' +
+                  '<div style="font-size: 13px; font-weight: 700; text-transform: uppercase; color: #cbd5e1;">' +
+                    'Választásotok: ' + escapeHtml(c.letter) + ') ' + escapeHtml(c.title) +
+                  '</div>' +
+                  '<h2 style="margin: 4px 0 0 0; font-size: 26px; font-weight: 800; color: #ffffff;">' +
+                    escapeHtml(c.consequenceTitle) +
+                  '</h2>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="feedback-body">' + escapeHtml(c.consequenceText) + '</div>' +
+
+              '<div class="discussion-box">' +
+                '<div class="discussion-badge">💬</div>' +
+                '<div>' +
+                  '<div style="font-size: 12px; font-weight: 800; text-transform: uppercase; color: #fcd34d; margin-bottom: 3px;">' +
+                    'Közös osztálykérdés (1 perces megbeszélés):' +
+                  '</div>' +
+                  '<div style="font-size: 18px; font-weight: 700; color: #ffffff; line-height: 1.35;">' +
+                    escapeHtml(sc.discussionPrompt) +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="deltas-grid">' +
+                '<div class="' + deltaClass(c.effects.livability) + '">' +
+                  '<span>❤️ Élhetőség</span><span>' + formatDelta(c.effects.livability) + '</span>' +
+                '</div>' +
+                '<div class="' + deltaClass(c.effects.environment) + '">' +
+                  '<span>🌿 Környezet</span><span>' + formatDelta(c.effects.environment) + '</span>' +
+                '</div>' +
+                '<div class="' + deltaClass(c.effects.convenience) + '">' +
+                  '<span>⚙️ Kényelem</span><span>' + formatDelta(c.effects.convenience) + '</span>' +
+                '</div>' +
+              '</div>' +
+
+              '<div style="display: flex; justify-content: flex-end;">' +
+                '<button id="btn-next-round" type="button" class="btn-next">' +
+                  '<span>' + (isLast ? 'Városértékelés megtekintése' : 'Tovább a következő állomásra') + '</span>' +
+                  '<span>➜</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          var nextBtn = document.getElementById('btn-next-round');
+          if (nextBtn) {
+            nextBtn.addEventListener('click', nextRound);
+          }
+          return;
+        }
+
+        // --- 4. VÉGSŐ ÉRTÉKELÉS ---
+        if (state.screen === 'summary') {
+          var avg = Math.round((state.livability + state.environment + state.convenience) / 3);
+          var minStat = Math.min(state.livability, state.environment, state.convenience);
+
+          var rankTitle = '';
+          var rankDesc = '';
+          var rankEmoji = '';
+
+          if (minStat >= 55 && avg >= 70) {
+            rankTitle = 'Fenntartható Jövőváros Mesterei';
+            rankDesc = 'Gratulálunk! Megértettétek az etika óra legfontosabb üzenetét: a valódi fejlődés nem mindig több betont és több képernyőt jelent – néha a természet, a csend és a közösség megőrzése visz igazán előre!';
+            rankEmoji = '🏆';
+          } else if (state.convenience >= 75 && (state.environment <= 35 || state.livability <= 35)) {
+            rankTitle = 'Technológia-függő Betonrengeteg';
+            rankDesc = 'A városotokban minden szuperkényelmes és automatizált, de a túlzott kényelem miatt elhanyagoltátok a természetet és az emberek egészségét. Érdemes jobban figyelni az egyensúlyra!';
+            rankEmoji = '🏭';
+          } else if (state.convenience <= 30) {
+            rankTitle = 'Óvatos Fejlődés-kerülők';
+            rankDesc = 'Vigyáztatok ugyan a környezetre, de elutasítottátok a hasznos technikai újításokat is – így a mindennapi élet sokkal nehezebb maradt a városban.';
+            rankEmoji = '⏳';
+          } else {
+            rankTitle = 'Tudatos Városépítő Tanoncok';
+            rankDesc = 'Jó úton jártok! Sok okos, emberközpontú döntést hoztatok, de volt egy-két helyzet, ahol a gyors kényelem vagy a látványos technika elvitte a szavazatokat.';
+            rankEmoji = '🎖️';
+          }
+
+          var historyHtml = '';
+          for (var h = 0; h < state.history.length; h++) {
+            var item = state.history[h];
+            var dotColor = item.outcomeType === 'positive' ? '#10b981'
+              : item.outcomeType === 'warning' ? '#f43f5e' : '#38bdf8';
+            historyHtml +=
+              '<div class="history-item">' +
+                '<span style="width: 28px; height: 28px; border-radius: 8px; background-color: ' + dotColor + '; color: #0f172a; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">' +
+                  escapeHtml(item.letter) +
+                '</span>' +
+                '<div style="min-width: 0;">' +
+                  '<div style="font-size: 11px; color: #94a3b8; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' +
+                    item.round + '. ' + escapeHtml(item.title) +
+                  '</div>' +
+                  '<div style="font-size: 13px; color: #ffffff; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' +
+                    escapeHtml(item.choiceTitle) +
+                  '</div>' +
+                '</div>' +
+              '</div>';
+          }
+
+          container.innerHTML =
+            '<div class="summary-card panel-anim">' +
+              '<div style="text-align: center;">' +
+                '<div style="font-size: 46px; margin-bottom: 6px;">' + rankEmoji + '</div>' +
+                '<div style="font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #fbbf24;">' +
+                  '6. osztályos Etika • Városértékelés (9 állomás)' +
+                '</div>' +
+                '<h2 style="margin: 4px 0 10px 0; font-size: 32px; font-weight: 800; color: #ffffff;">' +
+                  escapeHtml(rankTitle) +
+                '</h2>' +
+                '<p style="margin: 0 auto; max-width: 780px; font-size: 18px; line-height: 1.45; color: #e2e8f0;">' +
+                  escapeHtml(rankDesc) +
+                '</p>' +
+              '</div>' +
+
+              '<div class="summary-scores">' +
+                '<div class="score-tile">' +
+                  '<div style="color: #fda4af; font-weight: 700; font-size: 15px;">❤️ Élhetőség & Egészség</div>' +
+                  '<div style="font-size: 34px; font-weight: 800; color: #ffffff;">' + state.livability + '%</div>' +
+                '</div>' +
+                '<div class="score-tile">' +
+                  '<div style="color: #6ee7b7; font-weight: 700; font-size: 15px;">🌿 Környezet & Zöld</div>' +
+                  '<div style="font-size: 34px; font-weight: 800; color: #ffffff;">' + state.environment + '%</div>' +
+                '</div>' +
+                '<div class="score-tile">' +
+                  '<div style="color: #7dd3fc; font-weight: 700; font-size: 15px;">⚙️ Kényelem & Fejlődés</div>' +
+                  '<div style="font-size: 34px; font-weight: 800; color: #ffffff;">' + state.convenience + '%</div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="lesson-takeaway">' +
+                '<strong>💡 Mit tanultunk ma?</strong> A technika <em>jó szolga, de rossz úr</em>: akkor valódi a fejlődés, ha az emberi egészséget, a közösséget és a természetet szolgálja – néha pedig éppen a lassabb, zöldebb, egyszerűbb megoldás jelenti a legnagyobb előrelépést!' +
+              '</div>' +
+
+              '<div class="history-grid">' + historyHtml + '</div>' +
+
+              '<div style="text-align: center;">' +
+                '<button id="btn-restart-game" type="button" class="btn-primary">' +
+                  '<span>🔄 Újrajátszás</span>' +
+                '</button>' +
+              '</div>' +
+            '</div>';
+
+          var restartBtn = document.getElementById('btn-restart-game');
+          if (restartBtn) {
+            restartBtn.addEventListener('click', startGame);
+          }
+        }
+      }
+
+      // Hang gomb eseménykezelője
+      var muteBtn = document.getElementById('mute-toggle-btn');
+      if (muteBtn) {
+        muteBtn.addEventListener('click', function () {
+          isMuted = !isMuted;
+          muteBtn.textContent = isMuted ? '🔇' : '🔊';
+          if (!isMuted) playSound('click');
+        });
+      }
+
+      // Kezdő renderelés azonnal a script végén
+      updateMetersUI();
+      render();
+    })();
+  </script>
+</body>
+</html>
