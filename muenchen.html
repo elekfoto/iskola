@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Müncheni Kaland – Nyelvi Túlélőjáték (7. osztály)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 65%, #020617 100%);
+            color: #0f172a;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .german-flag {
+            background: linear-gradient(90deg, #000000 33.3%, #dd0000 33.3%, #dd0000 66.6%, #ffce00 66.6%);
+        }
+        .card-border {
+            border: 2.5px solid #0f172a;
+            box-shadow: 4px 4px 0px #0f172a;
+        }
+        .choice-btn {
+            border: 2px solid #0f172a;
+            box-shadow: 3px 3px 0px #0f172a;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+        .choice-btn:hover:not(:disabled) {
+            transform: translate(-1.5px, -1.5px);
+            box-shadow: 4.5px 4.5px 0px #0f172a;
+        }
+        .choice-btn:active:not(:disabled) {
+            transform: translate(1.5px, 1.5px);
+            box-shadow: 1.5px 1.5px 0px #0f172a;
+        }
+        .thin-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .thin-scroll::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.15);
+            border-radius: 9999px;
+        }
+        .thin-scroll::-webkit-scrollbar-thumb {
+            background: #64748b;
+            border-radius: 9999px;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-scene {
+            animation: fadeSlide 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col items-center justify-center p-2 sm:p-3 select-none">
+
+    <!-- 16:9 Widescreen Fő Konténer -->
+    <div class="w-full max-w-[1600px] h-full flex flex-col gap-2.5 overflow-hidden">
+
+        <!-- Felső Fejléc (~56px) -->
+        <header class="h-14 shrink-0 bg-slate-900/95 border-2 border-slate-700 rounded-2xl px-4 flex items-center justify-between gap-3 text-white shadow-lg">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl german-flag border-2 border-white flex items-center justify-center shrink-0 shadow">
+                    <span class="bg-white/95 text-slate-950 font-extrabold text-[11px] px-1 rounded">DE</span>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-bold text-amber-400 tracking-wide truncate">
+                        Müncheni Kaland – Nyelvi Túlélőjáték (7. osztály)
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Állapotjelzők -->
+            <div class="flex items-center gap-2 sm:gap-3 text-xs font-semibold shrink-0">
+                <div class="hidden md:flex items-center gap-1.5 bg-slate-800 border border-slate-600 px-3 py-1.5 rounded-xl text-amber-300">
+                    <span>📍</span>
+                    <span id="header-location">München Hauptbahnhof</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-600 px-3 py-1.5 rounded-xl" title="Német nyelvi magabiztosság és hírnév">
+                    <span>🗣️ Német magabiztosság:</span>
+                    <span id="header-confidence" class="text-emerald-400 font-bold">50%</span>
+                </div>
+            </div>
+
+            <!-- Gombok -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-endings" type="button" class="choice-btn bg-purple-400 hover:bg-purple-300 text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+                    <span>🏆</span>
+                    <span>Befejezések (<span id="endings-count">0</span>/6)</span>
+                </button>
+                <button id="btn-restart" type="button" class="choice-btn bg-slate-200 hover:bg-white text-slate-950 font-bold px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 cursor-pointer">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">Újrakezdés</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Fő 2 oszlopos elrendezés -->
+        <div class="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden">
+
+            <!-- BAL OSZLOP (4/12): Útitársak + 7. osztályos Zsebszótár -->
+            <aside class="col-span-12 lg:col-span-4 flex flex-col gap-3 min-h-0 overflow-hidden">
+
+                <!-- Útitársak kártya -->
+                <section class="shrink-0 bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-3 text-white shadow-md">
+                    <div class="flex items-center justify-between border-b border-slate-700 pb-1.5 mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                            <span>👥</span> Útitársak
+                        </h2>
+                        <span id="friend-affinity-badge" class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full border border-slate-600">
+                            🎲 Véletlen faktor aktív
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                        <!-- Bence -->
+                        <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2 flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-lg shrink-0">
+                                🛹
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="font-bold text-xs text-amber-300">Bence</span>
+                                    <span id="bence-mood" class="text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/30 px-1.5 py-0.2 rounded">Vakmerő</span>
+                                </div>
+                                <p id="bence-comment" class="text-[11px] text-slate-300 leading-snug mt-0.5 line-clamp-2">
+                                    „Nyugi, Münchenben mindenki beszél angolul... vagy nem?”
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Lilla -->
+                        <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2 flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-lg shrink-0">
+                                🎒
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="font-bold text-xs text-sky-300">Lilla</span>
+                                    <span id="lilla-mood" class="text-[10px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1.5 py-0.2 rounded">Segítőkész</span>
+                                </div>
+                                <p id="lilla-comment" class="text-[11px] text-slate-300 leading-snug mt-0.5 line-clamp-2">
+                                    „Kérlek, te beszélj németül, nálam van a térkép!”
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. osztályos Zsebszótár -->
+                <section class="flex-1 min-h-0 flex flex-col bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-3 text-white shadow-md overflow-hidden">
+                    <div class="shrink-0 flex items-center justify-between border-b border-slate-700 pb-1.5 mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                            <span>📖</span> 7. osztályos Zsebszótár
+                        </h2>
+                        <span class="text-[10px] text-slate-400">Használd bátran!</span>
+                    </div>
+
+                    <div id="dictionary-list" class="flex-1 overflow-y-auto thin-scroll pr-1 space-y-1.5 text-xs">
+                        <!-- JS tölti fel -->
+                    </div>
+                </section>
+
+            </aside>
+
+            <!-- JOBB OSZLOP (8/12): Történet Panel + 2x2 Választógombok -->
+            <main class="col-span-12 lg:col-span-8 flex flex-col gap-3 min-h-0 overflow-hidden">
+
+                <!-- Történet Panel -->
+                <section id="story-panel" class="flex-1 min-h-0 flex flex-col justify-between bg-white rounded-2xl card-border p-4 sm:p-5 overflow-y-auto thin-scroll animate-scene">
+                    <!-- JS tölti fel -->
+                </section>
+
+                <!-- 2x2 Választási lehetőségek Panel -->
+                <section id="choices-panel" class="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- JS tölti fel -->
+                </section>
+
+            </main>
+
+        </div>
+    </div>
+
+    <!-- Befejezések Modal -->
+    <div id="endings-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl card-border max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="bg-purple-400 px-4 py-3 border-b-2 border-slate-950 flex items-center justify-between">
+                <h2 class="text-lg font-bold text-slate-950 flex items-center gap-2">
+                    <span>🏆</span> Elért Befejezések Gyűjteménye (<span id="modal-endings-count">0</span>/6)
+                </h2>
+                <button id="btn-close-modal" type="button" class="bg-slate-950 hover:bg-slate-800 text-white w-8 h-8 rounded-lg font-bold text-sm cursor-pointer">
+                    ✕
+                </button>
+            </div>
+            <div id="endings-grid" class="p-4 overflow-y-auto thin-scroll grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <!-- JS tölti fel -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. 7. OSZTÁLYOS NÉMET ZSEBSZÓTÁR ADATOK ---
+            const dictionaryEntries = [
+                {
+                    de: 'Entschuldigung, können Sie mir helfen?',
+                    hu: 'Elnézést, tudna nekem segíteni? (Udvarias önözés)',
+                    tag: 'Udvariasság'
+                },
+                {
+                    de: 'Ich habe meine Klasse / Lehrerin verloren.',
+                    hu: 'Elveszítettem az osztályomat / tanárnőmet. (Perfekt múlt idő)',
+                    tag: 'Vészhelyzet'
+                },
+                {
+                    de: 'Mein Handy hat keinen Akku mehr.',
+                    hu: 'Lemerült a telefonom.',
+                    tag: 'Telefon'
+                },
+                {
+                    de: 'Wo ist der Hauptbahnhof / die Information?',
+                    hu: 'Hol van a főpályaudvar / az információ?',
+                    tag: 'Tájékozódás'
+                },
+                {
+                    de: 'Wie komme ich zum Marienplatz?',
+                    hu: 'Hogyan jutok el a Marienplatzra?',
+                    tag: 'Útvonal'
+                },
+                {
+                    de: 'Ich brauche Hilfe, bitte!',
+                    hu: 'Segítségre van szükségem, kérem!',
+                    tag: 'Segítség'
+                },
+                {
+                    de: 'Darf ich kurz telefonieren?',
+                    hu: 'Telefonálhatok röviden? (Engedélykérés: dürfen)',
+                    tag: 'Kérés'
+                },
+                {
+                    de: 'Achtung! Baustelle / Lebensgefahr!',
+                    hu: 'Figyelem! Építkezés / Életveszély!',
+                    tag: 'Táblák'
+                },
+                {
+                    de: 'Mein Fuß tut weh. Ich bin gestürzt.',
+                    hu: 'Fáj a lábam. Elestem.',
+                    tag: 'Orvosi'
+                },
+                {
+                    de: 'Das war ein Missverständnis!',
+                    hu: 'Ez egy félreértés volt!',
+                    tag: 'Rendőrség'
+                }
+            ];
+
+            // --- 2. A 6 BEFEJEZÉS DEFINÍCIÓJA ---
+            const endingsCatalog = [
+                {
+                    id: 'perfect_hero',
+                    title: '1. Tökéletes siker (Nyelvzseni!)',
+                    badge: '🌟 Tökéletes Jó Vég',
+                    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-400',
+                    icon: '🏆',
+                    summary: 'Udvarias megszólítással és pontos Perfekt múlt idejű német mondatokkal pontosan időben megtaláltad az osztályt a Marienplatzon. A tanár néni megdicsért!'
+                },
+                {
+                    id: 'half_detour',
+                    title: '2. Tanulságos félmegoldás – A drága kerülőút',
+                    badge: '😅 Félmegoldás',
+                    badgeClass: 'bg-amber-100 text-amber-800 border-amber-400',
+                    icon: '🎫',
+                    summary: 'Az információs pultnál németül kértél segítséget, így biztonságban visszajutottál. Bár lekésted a múzeumot és elment a zsebpénzed egy napijegyre, megúsztad a bajt!'
+                },
+                {
+                    id: 'half_bakery',
+                    title: '3. Tanulságos félmegoldás – A pékség hőse',
+                    badge: '🥨 Félmegoldás',
+                    badgeClass: 'bg-amber-100 text-amber-800 border-amber-400',
+                    icon: '🥐',
+                    summary: 'Lilla félrecsúszott tippje miatt először rossz találkozópontra mentetek, de alapfokú német szavakkal megkértél egy kedves péket, aki felhívta a tanár nénit.'
+                },
+                {
+                    id: 'fail_panic',
+                    title: '4. Bukás – Nyelvi blokk és pánik',
+                    badge: '📉 Bukás (Rossz vég)',
+                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-400',
+                    icon: '🚆',
+                    summary: 'A német megszólalás helyetti mutogatás és kapkodás miatt rossz S-Bahnra szálltatok ki a külvárosba. A tanár néninek órákkal később kellett értetek jönnie.'
+                },
+                {
+                    id: 'bad_police',
+                    title: '5. Rendőrség – Őrszoba a kaland helyett',
+                    badge: '🚓 Rendőrség (Rossz vég)',
+                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-400',
+                    icon: '🚔',
+                    summary: 'Hallgattál Bence vakmerő ötletére, és német magyarázat nélkül a Bahnhofspolizei őrszobáján kötöttetek ki, amíg a tanár néni és a konzulátus tisztázta a helyzetet.'
+                },
+                {
+                    id: 'bad_hospital',
+                    title: '6. Kórház – Baleset a sietségben',
+                    badge: '🏥 Kórház (Rossz vég)',
+                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-400',
+                    icon: '🚑',
+                    summary: 'A német figyelmeztető táblákat figyelmen kívül hagyva átvágtatok egy építkezésen. Boka- és fejsérüléssel mentő vitt a müncheni kórházba, ahol alig tudtad elmondani, mi fáj.'
+                }
+            ];
+
+            // --- 3. JÁTÉK ÁLLAPOT ---
+            const STORAGE_KEY = 'muncheni_kaland_endings_v2';
+            let state = {
+                confidence: 50,
+                benceAffinity: 0,
+                lillaAffinity: 0,
+                showHint: false,
+                currentNodeId: 'start',
+                unlockedEndings: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+            };
+
+            // --- 4. TÖRTÉNET CSOMÓPONTOK ---
+            const storyNodes = {
+                start: {
+                    chapter: '1. Fejezet • Elszakadva a tömegben',
+                    location: 'München Hauptbahnhof',
+                    title: 'Eltűnt az osztály a főpályaudvaron!',
+                    npcSpeaker: 'Hangosbemondó & Tömeg',
+                    npcGerman: '„Gleis 12: Einfahrt der S-Bahn Richtung Marienplatz. Bitte zurückbleiben!”',
+                    npcHungarian: '„12-es vágány: S-Bahn érkezik Marienplatz irányába. Kérjük, álljanak hátrébb!”',
+                    narrative: 'Osztálykiránduláson vagytok Münchenben. Amíg bekötötted a cipődet a Hauptbahnhof hatalmas csarnokában, az ajtók becsukódtak, és Tanár néni az osztállyal elrobogott! A telefonod 0%-on kikapcsolt. Csak Bence és Lilla maradt melletted.',
+                    benceMood: 'Kalandvágyó',
+                    benceComment: '„Ez az! Végre szabadok vagyunk! Nézzük meg a videójáték-boltot!”',
+                    lillaMood: 'Megszeppent',
+                    lillaComment: '„Úristen, merre mentek? Nekem rémlik, hogy a Marienplatzot mondta a tanár néni!”',
+                    randomEventCheck: true,
+                    randomPool: [
+                        {
+                            friend: 'Bence',
+                            icon: '🛹',
+                            style: 'bg-amber-50 border-amber-400 text-amber-950',
+                            text: 'Bence megrántja a vállad: „Eljössz velem az aluljáró végébe? Van ott egy menő gamer bolt meg egy rövidítés a vágányokon át, simán utolérjük őket!”',
+                            extraChoice: {
+                                german: '„Komm, wir gehen schnell!” (Elmegyek Bencével az aluljáróba)',
+                                cue: 'Hallgatsz Bence kockázatos ötletére.',
+                                badge: '🛹 Bence hatása',
+                                next: 'bence_alley',
+                                confidenceDelta: -10,
+                                benceDelta: 1
+                            }
+                        },
+                        {
+                            friend: 'Lilla',
+                            icon: '🎒',
+                            style: 'bg-sky-50 border-sky-400 text-sky-950',
+                            text: 'Lilla elővesz egy gyűrött prospektust: „Nézd! Itt van rajta a Marienplatz és a pékség, ahol reggel megálltunk! Kérdezzünk meg valakit németül!”',
+                            extraChoice: {
+                                german: '„Entschuldigung, wie komme ich zum Marienplatz?”',
+                                cue: 'Megkérdezel egy járókelőt Lilla térképe alapján.',
+                                badge: '🎒 Lilla hatása',
+                                next: 'lilla_map_route',
+                                confidenceDelta: 10,
+                                lillaDelta: 1
+                            }
+                        }
+                    ],
+                    choices: [
+                        {
+                            german: '„Entschuldigung, können Sie mir helfen? Ich habe meine Klasse verloren.”',
+                            cue: 'Udvariasan odalépsz a DB Információs pulthoz, és németül kérsz segítséget.',
+                            next: 'info_desk',
+                            confidenceDelta: 20
+                        },
+                        {
+                            german: '„Äh... Hallo! Bus? Schule? Ungarn?” (Mutogatás német mondat nélkül)',
+                            cue: 'Megpróbálsz kézzel-lábbal mutogatni egy siető utasnak.',
+                            next: 'gesture_misunderstanding',
+                            confidenceDelta: -15
+                        },
+                        {
+                            german: '„Schnell, wir steigen einfach ein!” (Felszálltok az első metróra jegy nélkül)',
+                            cue: 'Pánikból felszálltok az első induló szerelvényre irány és jegy nélkül.',
+                            next: 'wrong_sbahn',
+                            confidenceDelta: -10
+                        }
+                    ]
+                },
+
+                info_desk: {
+                    chapter: '2. Fejezet • A német tudás ereje',
+                    location: 'Hauptbahnhof – DB Information',
+                    title: 'Segítőkész válasz az információnál',
+                    npcSpeaker: 'Információs ügyintéző',
+                    npcGerman: '„Kein Problem! Weißt du, wohin deine Klasse gefahren ist, oder hast du die Nummer deiner Lehrerin?”',
+                    npcHungarian: '„Semmi gond! Tudod, hová utazott az osztályod, vagy megvan a tanárnőd telefonszáma?”',
+                    narrative: 'Az ügyintéző elmosolyodik a szép, udvarias német mondatodra. Lilla közben súgja, hogy a tanár néni reggel mondta: 11:00-kor a Marienplatzon nézik a harangjátékot (Glockenspiel), de neked a zsebedben van egy cetli is a telefonszámával!',
+                    benceMood: 'Meglepődött',
+                    benceComment: '„Azta, tényleg értette, amit mondtál! Király!”',
+                    lillaMood: 'Megkönnyebbült',
+                    lillaComment: '„Mondd meg neki, hogy a Marienplatzra mentek, vagy kérjük meg, hogy telefonáljon!”',
+                    choices: [
+                        {
+                            german: '„Sie sind zum Marienplatz gefahren. Wie komme ich zum Marienplatz?”',
+                            cue: 'Pontos útbaigazítást kérsz a Marienplatzra, és veszel egy vonaljegyet az automatából.',
+                            next: 'marienplatz_arrival',
+                            confidenceDelta: 20
+                        },
+                        {
+                            german: '„Darf ich kurz telefonieren? Hier ist die Nummer meiner Lehrerin.”',
+                            cue: 'Megkéred, hogy telefonálhass, így biztosan eléred a tanár nénit, de itt kell megvárnotok.',
+                            next: 'ending_half_detour',
+                            confidenceDelta: 15
+                        }
+                    ]
+                },
+
+                marienplatz_arrival: {
+                    chapter: '3. Fejezet • Célba érés a belvárosban',
+                    location: 'München – Marienplatz',
+                    title: 'A harangjáték alatt!',
+                    npcSpeaker: 'Kovács Tanár néni',
+                    npcGerman: '„Gott sei Dank! Wo seid ihr gewesen?” (Hál’ Istennek! Hol voltatok?)',
+                    npcHungarian: 'A tanár néni épp a magyar zászlós esernyőt tartja a tömegben, amikor odaértek!',
+                    narrative: 'Az ügyintéző útbaigazítása és a 7. osztályban tanult irányok (geradeaus, links, die Treppe hoch) segítségével pontosan 11:00-ra kiértek a Marienplatzra! Tanár néni egyszerre aggódik és kíváncsi, hogyan jutottatok ide lemerült telefonnal.',
+                    benceMood: 'Büszke',
+                    benceComment: '„Mondd el neki németül is, hadd ájuljon el az osztály!”',
+                    lillaMood: 'Boldog',
+                    lillaComment: '„Sikerült! Pont most kezdődik a harangjáték!”',
+                    choices: [
+                        {
+                            german: '„Entschuldigung! Wir haben die Klasse verloren, aber ich habe auf Deutsch nach dem Weg gefragt.”',
+                            cue: 'Udvariasan bocsánatot kérsz, és Perfekt múlt időben elmeséled, hogyan kértél segítséget.',
+                            next: 'ending_perfect',
+                            confidenceDelta: 20
+                        },
+                        {
+                            german: '„Kein Problem, wir haben ein Tagesticket gekauft, aber unser Taschengeld ist weg.”',
+                            cue: 'Bevallod, hogy a nagy ijedtségben drága napijegyet vettetek minden zsebpénzetekből.',
+                            next: 'ending_half_detour',
+                            confidenceDelta: 5
+                        }
+                    ]
+                },
+
+                lilla_map_route: {
+                    chapter: '2. Fejezet • Lilla nyomában',
+                    location: 'München – Óvárosi sétálóutca',
+                    title: 'Majdnem jó helyen...',
+                    npcSpeaker: 'Német pék (Bäckerei)',
+                    npcGerman: '„Guten Morgen! Was darf es sein? Seid ihr alleine hier?”',
+                    npcHungarian: '„Jó reggelt! Mit parancsoltok? Egyedül vagytok itt?”',
+                    narrative: 'A járókelő útbaigazítása alapján elindultatok, de Lilla prospektusa egy másik térre, a Viktualienmarktra vezetett a Marienplatz helyett. Szerencsére megláttok egy barátságos pékséget, ahol a pék kedvesen rátok mosolyog.',
+                    benceMood: 'Éhes',
+                    benceComment: '„Legalább vegyünk egy perecet, amíg kitaláljuk, merre tovább!”',
+                    lillaMood: 'Reménykedő',
+                    lillaComment: '„Emlékszel a tanár néni számára? Kérjük meg a péket, hogy hívja fel!”',
+                    choices: [
+                        {
+                            german: '„Entschuldigung, ich habe meine Klasse verloren. Darf ich kurz telefonieren?”',
+                            cue: 'Alapfokú, udvarias némettel megkéred a péket, hogy hívja fel a tanár nénit.',
+                            next: 'ending_half_bakery',
+                            confidenceDelta: 15
+                        },
+                        {
+                            german: '„Nein, alles gut!” (Nem kérsz segítséget, inkább találomra továbbmentek)',
+                            cue: 'Tovább bolyongtok a mellékutcákban segítségkérés nélkül.',
+                            next: 'wrong_sbahn',
+                            confidenceDelta: -15
+                        }
+                    ]
+                },
+
+                bence_alley: {
+                    chapter: '2. Fejezet • Veszélyes kitérő',
+                    location: 'Hauptbahnhof – Hátsó kijárat',
+                    title: 'Bence „zseniális” rövidítése',
+                    npcSpeaker: 'Figyelmeztető táblák & Biztonsági őr',
+                    npcGerman: '„ACHTUNG! BAUSTELLE! BETRETEN VERBOTEN – LEBENSGEFAHR!”',
+                    npcHungarian: '„FIGYELEM! ÉPÍTKEZÉS! BELÉPNI TILOS – ÉLETVESZÉLY!”',
+                    narrative: 'Bence egy elkerített aluljáróhoz és a metróbeléptető kapukhoz vezet. A falon hatalmas piros-fehér német tábla virít, mellette pedig egy lezárt vaskapu van a villamossínek felé.',
+                    benceMood: 'Vakmerő',
+                    benceComment: '„Eljössz velem átmászni a kerítésen? Ott a villamosmegálló, 2 perc alatt bent vagyunk!”',
+                    lillaMood: 'Rémült',
+                    lillaComment: '„Ne csináljátok! Nézzétek a táblát: Lebensgefahr! Az életveszélyt jelent!”',
+                    choices: [
+                        {
+                            german: '„Stopp, Bence! Hier steht Lebensgefahr! Wir gehen zurück zur Information!”',
+                            cue: 'Lefordítod a táblát, visszafordítod Bencét, és visszamentek az információs pulthoz.',
+                            badge: '🧠 Józan ész',
+                            next: 'info_desk',
+                            confidenceDelta: 15
+                        },
+                        {
+                            german: 'Átmászol Bencével a lezárt építkezésen és a villamossíneken.',
+                            cue: 'Figyelmen kívül hagyod a „Baustelle / Lebensgefahr” táblát.',
+                            badge: '⚠️ Veszélyes',
+                            next: 'ending_hospital',
+                            confidenceDelta: -20
+                        },
+                        {
+                            german: 'Átbújtok jegy nélkül a lezárt üzemi kapun a peronra.',
+                            cue: 'Beléptek a tiltott üzemi területre (Betreten verboten).',
+                            badge: '⚠️ Szabálysértés',
+                            next: 'police_confrontation',
+                            confidenceDelta: -20
+                        }
+                    ]
+                },
+
+                police_confrontation: {
+                    chapter: '3. Fejezet • Vasúti rendőrség',
+                    location: 'Hauptbahnhof – Bundespolizei',
+                    title: 'Megállít a vasúti rendőrség!',
+                    npcSpeaker: 'Német rendőr (Bundespolizei)',
+                    npcGerman: '„Halt! Stehen bleiben! Warum seid ihr im gesperrten Bereich? Ausweise bitte!”',
+                    npcHungarian: '„Állj! Maradjanak ott! Miért vagytok a lezárt területen? Igazolványokat kérem!”',
+                    narrative: 'Két egyenruhás német rendőr lép elétek. Bence teljesen lefagyott, és angolul próbál hebegni, de a rendőrök szigorúan németül kérnek magyarázatot. Ha most jól használod a németet, talán megúszod egy figyelmeztetéssel!',
+                    benceMood: 'Pánikban',
+                    benceComment: '„Úristen, börtönbe visznek! Mondj nekik valamit németül!”',
+                    lillaMood: 'Aggódó',
+                    lillaComment: '„Mondd, hogy félreértés volt, és elveszítettük az osztályt!”',
+                    choices: [
+                        {
+                            german: '„Entschuldigung! Das war ein Missverständnis! Wir haben unsere Klasse verloren.”',
+                            cue: 'Nyugodtan, udvariasan elmagyarázod németül, hogy félreértés történt és eltévedtetek.',
+                            next: 'ending_half_detour',
+                            confidenceDelta: 15
+                        },
+                        {
+                            german: 'Pánikba esel, nem szólsz egy szót sem németül, és megpróbálsz elhátrálni.',
+                            cue: 'Néma hallgatás és gyanús viselkedés a rendőrök előtt.',
+                            next: 'ending_police',
+                            confidenceDelta: -25
+                        }
+                    ]
+                },
+
+                gesture_misunderstanding: {
+                    chapter: '2. Fejezet • Kommunikációs zavar',
+                    location: 'Hauptbahnhof – Külső buszmegálló',
+                    title: 'Félreértett mutogatás',
+                    npcSpeaker: 'Siető járókelő',
+                    npcGerman: '„Tut mir leid, ich verstehe nicht! Vielleicht dort drüben die S8?”',
+                    npcHungarian: '„Sajnálom, nem értem! Talán ott szemben az S8-as?”',
+                    narrative: 'Mivel nem használtál német kifejezéseket, az utas azt hitte, a reptéri S-Bahnt keresed, és bizonytalanul a külvárosi vonat felé mutatott. Bence már indulna is a mozgólépcső felé.',
+                    benceMood: 'Türelmetlen',
+                    benceComment: '„Na látod, mutatta, hogy arra! Szálljunk fel gyorsan!”',
+                    lillaMood: 'Kétkedő',
+                    lillaComment: '„Szerintem félreértett minket... nézzük meg a Zsebszótárt és kérdezzünk meg mást!”',
+                    choices: [
+                        {
+                            german: '„Entschuldigung, können Sie mir helfen? Wo ist die Information?”',
+                            cue: 'Inkábba hivatalos információs pulthoz mész, és normálisan németül kérdezel.',
+                            next: 'info_desk',
+                            confidenceDelta: 15
+                        },
+                        {
+                            german: 'Felszálltok az S8-as külvárosi vonatra.',
+                            cue: 'Vakmerően felszálltok a távoli külvárosba tartó vonatra.',
+                            next: 'wrong_sbahn',
+                            confidenceDelta: -15
+                        }
+                    ]
+                },
+
+                wrong_sbahn: {
+                    chapter: '3. Fejezet • Eltévedve a külvárosban',
+                    location: 'München – Külvárosi végállomás',
+                    title: 'Kijutottatok a városból...',
+                    npcSpeaker: 'Jegyellenőr',
+                    npcGerman: '„Guten Tag! Die Fahrkarten bitte! Das hier ist die Endstation außerhalb von München.”',
+                    npcHungarian: '„Jó napot! A jegyeket kérem! Ez itt a végállomás Münchenen kívül.”',
+                    narrative: 'Harminc perc utazás után egy csendes külvárosi állomáson találjátok magatokat – jegy és pénz nélkül. Lépések közelednek: a jegyellenőr kéri a jegyeket.',
+                    benceMood: 'Kétségbeesett',
+                    benceComment: '„Ennek annyi, teljesen eltévedtünk...”',
+                    lillaMood: 'Szomorú',
+                    lillaComment: '„Bárcsak az állomáson kértünk volna segítséget németül...”',
+                    choices: [
+                        {
+                            german: '„Entschuldigung, wir haben unsere Klasse verloren und sind falsch eingestiegen.”',
+                            cue: 'Őszintén bevallod németül, hogy eltévedtetek és rossz vonatra szálltatok.',
+                            next: 'ending_fail_panic',
+                            confidenceDelta: 5
+                        },
+                        {
+                            german: 'Lesütöd a szemed, és egyetlen német szót sem mersz kinyögni.',
+                            cue: 'Teljes nyelvi blokk az ellenőr előtt.',
+                            next: 'ending_fail_panic',
+                            confidenceDelta: -20
+                        }
+                    ]
+                },
+
+                // --- 6 BEFEJEZÉS ---
+                ending_perfect: {
+                    isEnding: true,
+                    endingId: 'perfect_hero',
+                    endingType: 'good',
+                    chapter: 'Befejezés (1/6) • Tökéletes Siker',
+                    location: 'München – Marienplatz',
+                    title: 'Nyelvzseni! Tökéletes megoldás!',
+                    npcSpeaker: 'Kovács Tanár néni',
+                    npcGerman: '„Fantastisch! Du hast das wirklich super auf Deutsch gelöst!”',
+                    npcHungarian: '„Fantasztikus! Ezt tényleg szuperül megoldottad németül!”',
+                    narrative: 'Nemcsak időben utolértétek az osztályt a Marienplatzon, de a tanár néni az egész csoport előtt megdicsért, amiért hidegvérrel és valódi 7. osztályos német tudással oldottad meg a helyzetet. Még a múzeumlátogatásról sem maradtatok le!',
+                    benceMood: 'Elismerő',
+                    benceComment: '„Oké, elismerem: a német órák tényleg érnek valamit!”',
+                    lillaMood: 'Boldog',
+                    lillaComment: '„Nélküled még mindig a pályaudvaron bolyonganánk!”',
+                    lesson: 'Tanulság: Külföldön az udvarias megszólítás („Entschuldigung, können Sie mir helfen?”) és a pontos múlt idejű fogalmazás („Ich habe meine Klasse verloren”) minden ajtót megnyit.'
+                },
+
+                ending_half_detour: {
+                    isEnding: true,
+                    endingId: 'half_detour',
+                    endingType: 'half',
+                    chapter: 'Befejezés (2/6) • Tanulságos Félmegoldás',
+                    location: 'München – Találkozópont',
+                    title: 'A drága kerülőút (Félmegoldás)',
+                    npcSpeaker: 'Kovács Tanár néni',
+                    npcGerman: '„Hauptsache, euch ist nichts passiert!” (A fő, hogy nem esett bajotok!)',
+                    npcHungarian: 'Kicsit drága és lassú volt a megoldás, de épségben megúsztátok.',
+                    narrative: 'Sikerült németül segítséget kérned, így biztonságban visszajutottál az osztályhoz. Igaz, hogy lemaradtatok a délelőtti múzeumról, és az összes zsebpénzed elment a drága napijegyre, de nem lett nagyobb baj.',
+                    benceMood: 'Megkönnyebbült',
+                    benceComment: '„Ugrott a szuvenír, de legalább nem kaptunk igazgatóit!”',
+                    lillaMood: 'Hálás',
+                    lillaComment: '„A lényeg, hogy együtt vagyunk és németül is megértettük magunkat!”',
+                    lesson: 'Tanulság: Nem mindig sikerül minden tökéletesen, de egy józan, nyelvtudásra épülő félmegoldás is megment a komolyabb bajtól.'
+                },
+
+                ending_half_bakery: {
+                    isEnding: true,
+                    endingId: 'half_bakery',
+                    endingType: 'half',
+                    chapter: 'Befejezés (3/6) • Tanulságos Félmegoldás',
+                    location: 'München – Óvárosi Pékség',
+                    title: 'A pékség hőse (Félmegoldás)',
+                    npcSpeaker: 'Kedves német pék',
+                    npcGerman: '„Kein Problem, ich rufe eure Lehrerin sofort an! Hier, ein Brezel für euch.”',
+                    npcHungarian: '„Semmi gond, azonnal felhívom a tanárnőtöket! Tessék, egy perec nektek.”',
+                    narrative: 'Lilla tippje miatt ugyan rossz térre mentetek először, de nem estél pánikba: alapfokú német mondatokkal megkérted a péket, hogy telefonálhass. Fél óra múlva a tanár néni megérkezett értetek – ti pedig ajándék pereccel vártátok!',
+                    benceMood: 'Elégedett',
+                    benceComment: '„A német perec életmentő volt, köszi a fordítást!”',
+                    lillaMood: 'Büszke',
+                    lillaComment: '„Jó csapatmunka volt: én hoztam a térképet, te meg a németet!”',
+                    lesson: 'Tanulság: Akkor is merj megszólalni németül, ha csak egyszerű mondatokat ismersz – a jó szándék és az udvarias kérés („Darf ich kurz telefonieren?”) csodákra képes.'
+                },
+
+                ending_fail_panic: {
+                    isEnding: true,
+                    endingId: 'fail_panic',
+                    endingType: 'bad',
+                    chapter: 'Befejezés (4/6) • Bukás',
+                    location: 'München – Külváros',
+                    title: 'Bukás: Nyelvi blokk és pánik',
+                    npcSpeaker: 'Kovács Tanár néni',
+                    npcGerman: '„Warum habt ihr nicht auf Deutsch um Hilfe gebeten?”',
+                    npcHungarian: '„Miért nem kértetek segítséget németül?”',
+                    narrative: 'Mivel nem használtad a tanult német kifejezéseket, félreértések sorozatán át a város szélére keveredtetek. Az egész osztály programja csúszott miattatok, mire a tanár néni értetek tudott jönni. A kirándulási kihívás sajnos elbukott.',
+                    benceMood: 'Lvert',
+                    benceComment: '„Hát, ezt nagyon elszúrtuk...”',
+                    lillaMood: 'Szomorú',
+                    lillaComment: '„Legközelebb tényleg használjuk a Zsebszótárt!”',
+                    lesson: 'Tanulság: A hallgatás és a kapkodás külföldön csak növeli a bajt. Egyetlen bátor német mondat mindent megoldott volna!'
+                },
+
+                ending_police: {
+                    isEnding: true,
+                    endingId: 'bad_police',
+                    endingType: 'bad',
+                    chapter: 'Befejezés (5/6) • Rendőrség',
+                    location: 'Hauptbahnhof – Bundespolizei Őrszoba',
+                    title: 'Őrszoba a városnézés helyett!',
+                    npcSpeaker: 'Szolgálatvezető rendőr',
+                    npcGerman: '„Ihr bleibt hier, bis eure Lehrerin und die Eltern informiert sind.”',
+                    npcHungarian: '„Itt maradtok, amíg a tanárnőtöket és a szüleiteket értesítjük.”',
+                    narrative: 'Bence vakmerő ötlete és a német magyarázat hiánya miatt a vasúti rendőrség őrszobáján kötöttetek ki. Órákig ültetek a padon, mire a tanár néni és a konzulátus igazolta, hogy csak eltévedt diákok vagytok.',
+                    benceMood: 'Megbánó',
+                    benceComment: '„Bocsánat... tényleg hülye ötlet volt átbújni a kapun.”',
+                    lillaMood: 'Kimerült',
+                    lillaComment: '„Bárcsak elmondtuk volna németül, hogy félreértés volt...”',
+                    lesson: 'Tanulság: Ne hagyjátok magatokat rossz útra csábítani, és ha hatósággal találkoztok, mindig maradjatok nyugodtak és udvariasak!'
+                },
+
+                ending_hospital: {
+                    isEnding: true,
+                    endingId: 'bad_hospital',
+                    endingType: 'bad',
+                    chapter: 'Befejezés (6/6) • Kórház',
+                    location: 'Klinikum München – Sürgősségi',
+                    title: 'Kórházi ágy a kirándulás helyett!',
+                    npcSpeaker: 'Sürgősségi orvos',
+                    npcGerman: '„Wo tut es weh? Bist du gegen Medikamente allergisch?”',
+                    npcHungarian: '„Hol fáj? Allergiás vagy valamilyen gyógyszerre?”',
+                    narrative: 'Figyelmen kívül hagytad az „Achtung! Baustelle / Lebensgefahr!” táblát, és megcsúsztál a lezárt építkezésen. Rándult bokával és fejsérüléssel mentő vitt a kórházba, ahol német alapszavak nélkül még a tüneteidet is alig tudtad elmondani.',
+                    benceMood: 'Bűntudatos',
+                    benceComment: '„Sajnálom, hogy rábeszéltelek, nagyon megijedtem!”',
+                    lillaMood: 'Aggódó',
+                    lillaComment: '„Gyógyulj meg gyorsan, a szüleid már úton vannak!”',
+                    lesson: 'Tanulság: A külföldi figyelmeztető táblák (Achtung, Lebensgefahr) ismerete és az alapvető orvosi kifejezések (Mein Fuß tut weh) életmentők lehetnek.'
+                }
+            };
+
+            // --- 5. DOM ELEMEK ---
+            const elHeaderLocation = document.getElementById('header-location');
+            const elHeaderConfidence = document.getElementById('header-confidence');
+            const elEndingsCount = document.getElementById('endings-count');
+            const elModalEndingsCount = document.getElementById('modal-endings-count');
+            const elBenceMood = document.getElementById('bence-mood');
+            const elBenceComment = document.getElementById('bence-comment');
+            const elLillaMood = document.getElementById('lilla-mood');
+            const elLillaComment = document.getElementById('lilla-comment');
+            const elDictionaryList = document.getElementById('dictionary-list');
+            const elStoryPanel = document.getElementById('story-panel');
+            const elChoicesPanel = document.getElementById('choices-panel');
+            const elEndingsModal = document.getElementById('endings-modal');
+            const elEndingsGrid = document.getElementById('endings-grid');
+
+            // --- 6. ZSEBSZÓTÁR KIRAJZOLÁSA ---
+            function renderDictionary() {
+                elDictionaryList.innerHTML = '';
+                dictionaryEntries.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 rounded-xl p-2 transition-colors';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-1 mb-0.5">
+                            <span class="font-bold text-emerald-300 text-xs">${item.de}</span>
+                            <span class="text-[10px] bg-slate-700 text-slate-300 px-1.5 py-0.2 rounded shrink-0">${item.tag}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-300 leading-snug">${item.hu}</p>
+                    `;
+                    elDictionaryList.appendChild(card);
+                });
+            }
+
+            // --- 7. FEJLÉC ÉS ÁLLAPOT FRISSÍTÉSE ---
+            function updateHeaderUI(locationText) {
+                state.confidence = Math.max(0, Math.min(100, state.confidence));
+                elHeaderLocation.textContent = locationText;
+                elHeaderConfidence.textContent = `${state.confidence}%`;
+
+                if (state.confidence >= 65) {
+                    elHeaderConfidence.className = 'text-emerald-400 font-bold';
+                } else if (state.confidence >= 35) {
+                    elHeaderConfidence.className = 'text-amber-400 font-bold';
+                } else {
+                    elHeaderConfidence.className = 'text-rose-400 font-bold';
+                }
+
+                elEndingsCount.textContent = state.unlockedEndings.length;
+                elModalEndingsCount.textContent = state.unlockedEndings.length;
+            }
+
+            // --- 8. BEFEJEZÉS MENTÉSE ---
+            function saveEnding(endingId) {
+                if (!state.unlockedEndings.includes(endingId)) {
+                    state.unlockedEndings.push(endingId);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.unlockedEndings));
+                    elEndingsCount.textContent = state.unlockedEndings.length;
+                    elModalEndingsCount.textContent = state.unlockedEndings.length;
+                }
+            }
+
+            // --- 9. JELENET MEGJELENÍTÉSE ---
+            function renderScene(nodeId) {
+                const node = storyNodes[nodeId];
+                if (!node) return;
+
+                state.currentNodeId = nodeId;
+                state.showHint = false;
+
+                updateHeaderUI(node.location);
+
+                // Útitársak frissítése
+                elBenceMood.textContent = node.benceMood;
+                elBenceComment.textContent = node.benceComment;
+                elLillaMood.textContent = node.lillaMood;
+                elLillaComment.textContent = node.lillaComment;
+
+                // Véletlen baráti közbeszólás kiválasztása, ha engedélyezett
+                let activeRandomEvent = null;
+                if (node.randomEventCheck && Array.isArray(node.randomPool) && node.randomPool.length > 0) {
+                    const roll = Math.random();
+                    const idx = roll < 0.5 ? 0 : 1;
+                    activeRandomEvent = node.randomPool[idx];
+                }
+
+                // Történet panel összeállítása
+                elStoryPanel.classList.remove('animate-scene');
+                void elStoryPanel.offsetWidth;
+                elStoryPanel.classList.add('animate-scene');
+
+                elStoryPanel.innerHTML = '';
+
+                // Felső blokk: Fejezet + Cím + NPC buborék + Narratíva
+                const topBlock = document.createElement('div');
+                topBlock.className = 'space-y-2.5';
+
+                const headerRow = document.createElement('div');
+                headerRow.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2';
+                headerRow.innerHTML = `
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">${node.chapter}</span>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">${node.title}</h2>
+                    </div>
+                    <span class="text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-full">
+                        📍 ${node.location}
+                    </span>
+                `;
+                topBlock.appendChild(headerRow);
+
+                // Német NPC párbeszéd buborék + magyar súgó kapcsoló
+                const npcBox = document.createElement('div');
+                npcBox.className = 'bg-slate-900 text-white rounded-xl p-3 border-l-4 border-amber-400 shadow-sm';
+                npcBox.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">🇩🇪 ${node.npcSpeaker}</span>
+                        <button id="btn-toggle-hint" type="button" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600 px-2 py-0.5 rounded-md font-semibold cursor-pointer">
+                            💡 Magyar fordítás mutatása
+                        </button>
+                    </div>
+                    <p class="text-sm sm:text-[15px] font-semibold text-white leading-snug">${node.npcGerman}</p>
+                    <p id="npc-hint-text" class="hidden text-xs text-amber-200/90 italic mt-1.5 pt-1.5 border-t border-slate-700">
+                        ${node.npcHungarian}
+                    </p>
+                `;
+                topBlock.appendChild(npcBox);
+
+                // Narratíva
+                const narrativeP = document.createElement('p');
+                narrativeP.className = 'text-slate-800 text-xs sm:text-sm leading-relaxed';
+                narrativeP.textContent = node.narrative;
+                topBlock.appendChild(narrativeP);
+
+                // Baráti közbeszólás banner (ha van)
+                if (activeRandomEvent) {
+                    const banner = document.createElement('div');
+                    banner.className = `${activeRandomEvent.style} border-2 rounded-xl p-2.5 flex items-start gap-2.5 shadow-sm`;
+                    banner.innerHTML = `
+                        <span class="text-xl shrink-0">${activeRandomEvent.icon}</span>
+                        <div class="text-xs leading-snug">
+                            <span class="font-bold uppercase tracking-wider block mb-0.5">🎲 Véletlen baráti közbeszólás – ${activeRandomEvent.friend}:</span>
+                            <span>${activeRandomEvent.text}</span>
+                        </div>
+                    `;
+                    topBlock.appendChild(banner);
+                }
+
+                // Befejezés tanulság doboz (ha ez egy végkifejlet)
+                if (node.isEnding) {
+                    saveEnding(node.endingId);
+                    const endingStyle = node.endingType === 'good'
+                        ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+                        : (node.endingType === 'half'
+                            ? 'bg-amber-50 border-amber-500 text-amber-950'
+                            : 'bg-rose-50 border-rose-500 text-rose-950');
+
+                    const lessonBox = document.createElement('div');
+                    lessonBox.className = `${endingStyle} border-2 rounded-xl p-3 text-xs sm:text-sm font-medium leading-snug`;
+                    lessonBox.textContent = node.lesson;
+                    topBlock.appendChild(lessonBox);
+                }
+
+                elStoryPanel.appendChild(topBlock);
+
+                // Magyar súgó gomb eseménykezelője
+                const btnToggleHint = document.getElementById('btn-toggle-hint');
+                const npcHintText = document.getElementById('npc-hint-text');
+                if (btnToggleHint && npcHintText) {
+                    btnToggleHint.addEventListener('click', () => {
+                        state.showHint = !state.showHint;
+                        npcHintText.classList.toggle('hidden', !state.showHint);
+                        btnToggleHint.textContent = state.showHint ? '🙈 Fordítás elrejtése' : '💡 Magyar fordítás mutatása';
+                    });
+                }
+
+                // --- 10. VÁLASZTÓGOMBOK (2x2 RÁCS) ---
+                elChoicesPanel.innerHTML = '';
+
+                if (node.isEnding) {
+                    const restartBtn = document.createElement('button');
+                    restartBtn.type = 'button';
+                    restartBtn.className = 'choice-btn bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold p-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer';
+                    restartBtn.innerHTML = '<span>🔄</span> <span>Újrajátszás – Próbálj ki egy másik ágat!</span>';
+                    restartBtn.addEventListener('click', restartGame);
+
+                    const galleryBtn = document.createElement('button');
+                    galleryBtn.type = 'button';
+                    galleryBtn.className = 'choice-btn bg-purple-400 hover:bg-purple-300 text-slate-950 font-bold p-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer';
+                    galleryBtn.innerHTML = `<span>🏆</span> <span>Befejezések megtekintése (${state.unlockedEndings.length}/6)</span>`;
+                    galleryBtn.addEventListener('click', openEndingsModal);
+
+                    elChoicesPanel.appendChild(restartBtn);
+                    elChoicesPanel.appendChild(galleryBtn);
+                } else {
+                    const combinedChoices = [...node.choices];
+                    if (activeRandomEvent && activeRandomEvent.extraChoice) {
+                        combinedChoices.push(activeRandomEvent.extraChoice);
+                    }
+
+                    combinedChoices.slice(0, 4).forEach(choice => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'choice-btn bg-white hover:bg-sky-50 text-slate-900 p-2.5 sm:p-3 rounded-xl text-left flex flex-col justify-between cursor-pointer';
+
+                        const topLine = document.createElement('div');
+                        topLine.className = 'flex items-start justify-between gap-2 mb-1';
+
+                        const germanSpan = document.createElement('span');
+                        germanSpan.className = 'font-bold text-xs sm:text-[13px] text-slate-950 leading-snug';
+                        germanSpan.textContent = choice.german;
+                        topLine.appendChild(germanSpan);
+
+                        if (choice.badge) {
+                            const badgeSpan = document.createElement('span');
+                            badgeSpan.className = 'text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded shrink-0';
+                            badgeSpan.textContent = choice.badge;
+                            topLine.appendChild(badgeSpan);
+                        }
+
+                        const cueSpan = document.createElement('span');
+                        cueSpan.className = 'text-[11px] text-slate-600 leading-tight';
+                        cueSpan.textContent = choice.cue;
+
+                        btn.appendChild(topLine);
+                        btn.appendChild(cueSpan);
+
+                        btn.addEventListener('click', () => {
+                            state.confidence += (choice.confidenceDelta || 0);
+                            state.benceAffinity += (choice.benceDelta || 0);
+                            state.lillaAffinity += (choice.lillaDelta || 0);
+                            renderScene(choice.next);
+                        });
+
+                        elChoicesPanel.appendChild(btn);
+                    });
+                }
+            }
+
+            // --- 11. BEFEJEZÉSEK MODAL KEZELÉSE ---
+            function openEndingsModal() {
+                elEndingsGrid.innerHTML = '';
+                endingsCatalog.forEach(item => {
+                    const unlocked = state.unlockedEndings.includes(item.id);
+                    const card = document.createElement('div');
+                    card.className = unlocked
+                        ? 'bg-white border-2 border-slate-900 rounded-xl p-3 shadow-sm'
+                        : 'bg-slate-100 border-2 border-slate-300 rounded-xl p-3 opacity-70';
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-2 font-bold text-slate-900">
+                                <span class="text-xl">${unlocked ? item.icon : '🔒'}</span>
+                                <span>${unlocked ? item.title : 'Felfedezetlen befejezés'}</span>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${unlocked ? item.badgeClass : 'bg-slate-200 text-slate-600 border-slate-300'}">
+                                ${item.badge}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            ${unlocked ? item.summary : 'Játssz újra és hozz más döntéseket, hogy feloldd ezt a kimenetelt!'}
+                        </p>
+                    `;
+                    elEndingsGrid.appendChild(card);
+                });
+
+                elEndingsModal.classList.remove('hidden');
+                elEndingsModal.classList.add('flex');
+            }
+
+            function closeEndingsModal() {
+                elEndingsModal.classList.add('hidden');
+                elEndingsModal.classList.remove('flex');
+            }
+
+            function restartGame() {
+                state.confidence = 50;
+                state.benceAffinity = 0;
+                state.lillaAffinity = 0;
+                renderScene('start');
+            }
+
+            // --- 12. ESEMÉNYKEZELŐK ÉS INDÍTÁS ---
+            document.getElementById('btn-restart').addEventListener('click', restartGame);
+            document.getElementById('btn-endings').addEventListener('click', openEndingsModal);
+            document.getElementById('btn-close-modal').addEventListener('click', closeEndingsModal);
+            elEndingsModal.addEventListener('click', (e) => {
+                if (e.target === elEndingsModal) closeEndingsModal();
+            });
+
+            renderDictionary();
+            renderScene('start');
+        });
+    </script>
+</body>
+</html>
