@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pozsonyi Kaland – Szlovák Nyelvi Túlélőjáték</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #1e3a8a 0%, #0f172a 55%, #020617 100%);
+            color: #0f172a;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Szlovák trikolór csík */
+        .slovak-flag {
+            background: linear-gradient(180deg, #ffffff 33.3%, #0b4ea2 33.3%, #0b4ea2 66.6%, #ee1c25 66.6%);
+        }
+        .card-border {
+            border: 2.5px solid #0f172a;
+            box-shadow: 4px 4px 0px #0f172a;
+        }
+        .choice-btn {
+            border: 2px solid #0f172a;
+            box-shadow: 3px 3px 0px #0f172a;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
+        }
+        .choice-btn:hover:not(:disabled) {
+            transform: translate(-1.5px, -1.5px);
+            box-shadow: 4.5px 4.5px 0px #0f172a;
+        }
+        .choice-btn:active:not(:disabled) {
+            transform: translate(1.5px, 1.5px);
+            box-shadow: 1.5px 1.5px 0px #0f172a;
+        }
+        .thin-scroll::-webkit-scrollbar {
+            width: 5px;
+        }
+        .thin-scroll::-webkit-scrollbar-track {
+            background: rgba(148, 163, 184, 0.15);
+            border-radius: 9999px;
+        }
+        .thin-scroll::-webkit-scrollbar-thumb {
+            background: #64748b;
+            border-radius: 9999px;
+        }
+        @keyframes fadeSlide {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-scene {
+            animation: fadeSlide 0.22s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col items-center justify-center p-2 sm:p-3 select-none">
+
+    <!-- 16:9 Widescreen Fő Konténer (100vh, görgetésmentes) -->
+    <div class="w-full max-w-[1600px] h-full flex flex-col gap-2.5 overflow-hidden">
+
+        <!-- Felső Fejléc (~56px) -->
+        <header class="h-14 shrink-0 bg-slate-900/95 border-2 border-slate-700 rounded-2xl px-3 sm:px-4 flex items-center justify-between gap-2 text-white shadow-lg">
+            <!-- Bal oldal: Cím és szlovák jelvény -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl slovak-flag border-2 border-white flex items-center justify-center shrink-0 shadow">
+                    <span class="bg-slate-950/90 text-white font-extrabold text-[10px] px-1 rounded">SK</span>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="text-sm sm:text-lg font-bold text-sky-300 tracking-wide truncate">
+                        Pozsonyi Kaland
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Közép: Helyszín és Szlovák magabiztosság -->
+            <div class="flex items-center gap-2 text-xs font-semibold shrink-0">
+                <div class="hidden xl:flex items-center gap-1.5 bg-slate-800 border border-slate-600 px-2.5 py-1.5 rounded-xl text-amber-300">
+                    <span>📍</span>
+                    <span id="header-location">Staré Mesto – Hviezdoslavovo námestie</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-600 px-2.5 py-1.5 rounded-xl" title="Szlovák nyelvi magabiztosság és udvariasság">
+                    <span>🇸🇰 <span class="hidden md:inline">Szlovák magabiztosság:</span></span>
+                    <span id="header-confidence" class="text-emerald-400 font-bold">50%</span>
+                </div>
+            </div>
+
+            <!-- Jobb oldal: Gombok -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button id="btn-global-hint" type="button" class="choice-btn bg-amber-300 hover:bg-amber-200 text-slate-950 font-bold px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 cursor-pointer">
+                    <span>💡</span>
+                    <span id="global-hint-label">Magyar fordítás: KI</span>
+                </button>
+                <button id="btn-endings" type="button" class="choice-btn bg-purple-400 hover:bg-purple-300 text-slate-950 font-bold px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 cursor-pointer">
+                    <span>🏆</span>
+                    <span>Befejezések (<span id="endings-count">0</span>/6)</span>
+                </button>
+                <button id="btn-restart" type="button" class="choice-btn bg-slate-200 hover:bg-white text-slate-950 font-bold px-2.5 py-1.5 rounded-xl text-xs flex items-center gap-1 cursor-pointer">
+                    <span>🔄</span>
+                    <span class="hidden sm:inline">Újrakezdés</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Fő 2 oszlopos elrendezés (Bal: 33% / 4 col, Jobb: 67% / 8 col) -->
+        <div class="flex-1 min-h-0 grid grid-cols-12 gap-3 overflow-hidden">
+
+            <!-- BAL OSZLOP (~33%): Útitársak + Szlovák Zsebszótár -->
+            <aside class="col-span-12 lg:col-span-4 flex flex-col gap-2.5 min-h-0 overflow-hidden">
+
+                <!-- Útitársak blokk -->
+                <section class="shrink-0 bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-2.5 sm:p-3 text-white shadow-md">
+                    <div class="flex items-center justify-between border-b border-slate-700 pb-1.5 mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                            <span>👥</span> Útitársak
+                        </h2>
+                        <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full border border-slate-600">
+                            Pozsonyi kirándulás
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                        <!-- Bence -->
+                        <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2 flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-base shrink-0">
+                                🧭
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="font-bold text-xs text-rose-300">Bence</span>
+                                    <span id="bence-mood" class="text-[10px] bg-rose-500/20 text-rose-200 border border-rose-500/30 px-1.5 rounded">Türelmetlen</span>
+                                </div>
+                                <p id="bence-comment" class="text-[11px] text-slate-300 leading-snug mt-0.5 line-clamp-2">
+                                    „Ugyan már, menjünk át azon a hídon ott szemben, biztos arra van a busz!”
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Lilla -->
+                        <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2 flex items-start gap-2.5">
+                            <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-base shrink-0">
+                                🗺️
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="font-bold text-xs text-sky-300">Lilla</span>
+                                    <span id="lilla-mood" class="text-[10px] bg-emerald-500/20 text-emerald-200 border border-emerald-500/30 px-1.5 rounded">Figyelmes</span>
+                                </div>
+                                <p id="lilla-comment" class="text-[11px] text-slate-300 leading-snug mt-0.5 line-clamp-2">
+                                    „Várjatok! A tanár néni azt mondta, a Zvláštna ulica sarkánál találkozunk!”
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Szlovák Zsebszótár (görgethető) -->
+                <section class="flex-1 min-h-0 flex flex-col bg-slate-900/95 border-2 border-slate-700 rounded-2xl p-2.5 sm:p-3 text-white shadow-md overflow-hidden">
+                    <div class="shrink-0 flex items-center justify-between border-b border-slate-700 pb-1.5 mb-2">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
+                            <span>📖</span> Szlovák Zsebszótár
+                        </h2>
+                        <span class="text-[10px] text-slate-400">Kiejtéssel együtt</span>
+                    </div>
+
+                    <div id="dictionary-list" class="flex-1 overflow-y-auto thin-scroll pr-1 space-y-1.5 text-xs">
+                        <!-- JS tölti fel -->
+                    </div>
+                </section>
+
+            </aside>
+
+            <!-- JOBB OSZLOP (~67%): Történetkártya + Baráti közbeszólás + 2x2 Választógombok -->
+            <main class="col-span-12 lg:col-span-8 flex flex-col gap-2.5 min-h-0 overflow-hidden">
+
+                <!-- Történet Panel -->
+                <section id="story-panel" class="flex-1 min-h-0 flex flex-col justify-between bg-white rounded-2xl card-border p-3.5 sm:p-5 overflow-y-auto thin-scroll animate-scene">
+                    <!-- JS tölti fel -->
+                </section>
+
+                <!-- 2x2 Választási lehetőségek Panel -->
+                <section id="choices-panel" class="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <!-- JS tölti fel -->
+                </section>
+
+            </main>
+
+        </div>
+    </div>
+
+    <!-- Befejezések Modal -->
+    <div id="endings-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl card-border max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+            <div class="bg-purple-400 px-4 py-3 border-b-2 border-slate-950 flex items-center justify-between">
+                <h2 class="text-base sm:text-lg font-bold text-slate-950 flex items-center gap-2">
+                    <span>🏆</span> Pozsonyi Kaland – Befejezések (<span id="modal-endings-count">0</span>/6)
+                </h2>
+                <button id="btn-close-modal" type="button" class="bg-slate-950 hover:bg-slate-800 text-white w-8 h-8 rounded-lg font-bold text-sm cursor-pointer">
+                    ✕
+                </button>
+            </div>
+            <div id="endings-grid" class="p-4 overflow-y-auto thin-scroll grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <!-- JS tölti fel -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 1. SZLOVÁK ZSEBSZÓTÁR ADATOK ---
+            const dictionaryEntries = [
+                {
+                    sk: 'Dobrý deň!',
+                    phonetic: '[dobrí gyeny]',
+                    hu: 'Jó napot!',
+                    tag: 'Köszönés'
+                },
+                {
+                    sk: 'Prepáčte, prosím Vás...',
+                    phonetic: '[prepácstye, proszím vász]',
+                    hu: 'Elnézést, kérem...',
+                    tag: 'Udvariasság'
+                },
+                {
+                    sk: 'Hovoríte po slovensky / po anglicky?',
+                    phonetic: '[hovorítye po szlovenszki / po anglicki]',
+                    hu: 'Beszél szlovákul / angolul?',
+                    tag: 'Nyelv'
+                },
+                {
+                    sk: 'Kde je Zvláštna ulica?',
+                    phonetic: '[kgye je zvlástna ulica]',
+                    hu: 'Hol van a Zvláštna utca?',
+                    tag: 'Úticél'
+                },
+                {
+                    sk: 'Stratil som sa / Stratili sme sa.',
+                    phonetic: '[sztratil szom sza / sztratili szme sza]',
+                    hu: 'Eltévedtem / Eltévedtünk.',
+                    tag: 'Vészhelyzet'
+                },
+                {
+                    sk: 'Choďte rovno!',
+                    phonetic: '[hodtye rovno]',
+                    hu: 'Menjen egyenesen!',
+                    tag: 'Irány'
+                },
+                {
+                    sk: 'Zahnite doľava / doprava!',
+                    phonetic: '[zahnitye doljava / doprava]',
+                    hu: 'Forduljon balra / jobbra!',
+                    tag: 'Irány'
+                },
+                {
+                    sk: 'Na rohu je pekáreň.',
+                    phonetic: '[na rohu je pekáreny]',
+                    hu: 'A sarkon van egy pékség.',
+                    tag: 'Tájékozódás'
+                },
+                {
+                    sk: 'Ďakujem pekne!',
+                    phonetic: '[gyakujem peknye]',
+                    hu: 'Köszönöm szépen!',
+                    tag: 'Hála'
+                },
+                {
+                    sk: 'Dovidenia!',
+                    phonetic: '[dovigyenyija]',
+                    hu: 'Viszontlátásra!',
+                    tag: 'Elköszönés'
+                }
+            ];
+
+            // --- 2. A 6 GYŰJTHETŐ BEFEJEZÉS ---
+            const endingsCatalog = [
+                {
+                    id: 'perfect_bratislava',
+                    title: '1. Tökéletes siker – Pozsony hősei!',
+                    badge: '🌟 Tökéletes Jó Vég',
+                    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-400',
+                    icon: '🏆',
+                    summary: 'Udvarias szlovák megszólításodnak köszönhetően a pozsonyi bácsi magyarul is segített, így pontosan értetted az irányokat, és időben odaértetek a Zvláštna ulicára!'
+                },
+                {
+                    id: 'half_pastry_ticket',
+                    title: '2. Tanulságos félmegoldás – A drága pozsonyi kifli',
+                    badge: '🥐 Félmegoldás',
+                    badgeClass: 'bg-amber-100 text-amber-800 border-amber-400',
+                    icon: '🎫',
+                    summary: 'Kicsit elkeveredtetek és elment a maradék zsebpénz egy felesleges villamosjegyre meg péksüteményre, de végül megtaláltátok a Zvláštna ulica táblát és épségben hazaindultatok.'
+                },
+                {
+                    id: 'half_missed_lunch',
+                    title: '3. Tanulságos félmegoldás – Lekésett ebéd, megmenekült csapat',
+                    badge: '😅 Félmegoldás',
+                    badgeClass: 'bg-amber-100 text-amber-800 border-amber-400',
+                    icon: '🥪',
+                    summary: 'Bár a magyarul is tudó helyi bácsi pontosan útba igazított, Bence egy sarokkal hamarabb fordult be. A közös ebédet lekéstétek, de a tanárnő előtt sikeresen megmenekültetek.'
+                },
+                {
+                    id: 'bad_petrzalka_bus',
+                    title: '4. Bukás – A Duna túlpartján ragadva',
+                    badge: '📉 Bukás (Rossz vég)',
+                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-400',
+                    icon: '🚌',
+                    summary: 'Udvariatlan kapkodás és pánik miatt átkeltetek a hídon Petržalka irányába. Mire visszataláltatok a belvárosba, a hazainduló busz már elment!'
+                },
+                {
+                    id: 'bad_mestska_policia',
+                    title: '5. Rendőrségi ügy – Mestská polícia',
+                    badge: '🚓 Rendőrség (Rossz vég)',
+                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-400',
+                    icon: '🚔',
+                    summary: 'Jegy nélküli bliccelés és tiltott helyen való átkelés miatt a pozsonyi városi rendőrség (Mestská polícia) feltartóztatott titeket, és a tanárnőnek kellett kiváltania a csapatot.'
+                },
+                {
+                    id: 'bad_hospital_shortcut',
+                    title: '6. Kórház – Baleset az építkezésen',
+                    badge: '🏥 Kórház (Rossz vég)',
+                    badgeClass: 'bg-rose-100 text-rose-800 border-rose-400',
+                    icon: '🚑',
+                    summary: 'Bence ötletére átmásztatok egy lezárt építkezésen a Zvláštna ulica rövidítéséhez. Megcsúsztál a törmeléken, és csúnya bokaficammal a pozsonyi sürgősségin kötöttél ki.'
+                }
+            ];
+
+            // --- 3. JÁTÉK ÁLLAPOT ---
+            const STORAGE_KEY = 'pozsonyi_kaland_endings_v1';
+            let state = {
+                confidence: 50,
+                globalHintOn: false,
+                currentNodeId: 'start',
+                unlockedEndings: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')
+            };
+
+            // --- 4. TÖRTÉNET CSOMÓPONTOK ---
+            const storyNodes = {
+                start: {
+                    chapter: '1. Fejezet • Elszakadva Pozsony óvárosában',
+                    location: 'Staré Mesto – Hviezdoslavovo námestie',
+                    title: 'Hol van az osztály és a Zvláštna ulica?',
+                    npcSpeaker: 'Pozsonyi utcai forgatag & Villamos',
+                    npcSlovak: '„Pozor, dvere sa zatvárajú! Nasledujúca zastávka: Jesenského.”',
+                    npcHungarian: '„Vigyázat, az ajtók záródnak! Következő megálló: Jesenského.”',
+                    narrative: 'Egy pozsonyi osztálykiránduláson nézelődtetek a Hviezdoslavovo námestie szökőkútjánál, de mire felnéztetek, az osztály eltűnt a tömegben! A telefonod 1%-on kikapcsolt. Csak annyit tudtok: 14:30-kor a Zvláštna ulica sarkán lévő találkozópontnál indul a busz.',
+                    benceMood: 'Türelmetlen',
+                    benceComment: '„Ne kérdezősködjünk, menjünk át azonnal a Duna-hídon, szerintem arra van a busz!”',
+                    lillaMood: 'Óvatos',
+                    lillaComment: '„Kérlek, szólítsunk meg valakit szépen szlovákul! Használjuk a Zsebszótárt!”',
+                    friendBanter: {
+                        speaker: 'Bence',
+                        icon: '🧭',
+                        style: 'bg-rose-50 border-rose-300 text-rose-950',
+                        text: 'Bence a villamosmegálló felé mutogat: „Nézd, itt egy villamos! Szálljunk fel rá jegy nélkül két megállóra, gyorsabb lesz, mint gyalogolni!”'
+                    },
+                    choices: [
+                        {
+                            sk: '„Dobrý deň! Prepáčte, prosím Vás, stratili sme sa. Kde je Zvláštna ulica?”',
+                            cue: 'Udvariasan megszólítasz szlovákul egy idős bácsit, aki egy pékség előtt áll.',
+                            next: 'polite_local_twist',
+                            confidenceDelta: 20
+                        },
+                        {
+                            sk: '„Hé! Zvláštna ulica! Merre van? Halló!” (Köszönés nélkül odakiabálsz)',
+                            cue: 'Udvariatlanul, köszönés nélkül próbálsz valakit megállítani az utcán.',
+                            next: 'rude_reaction',
+                            confidenceDelta: -15
+                        },
+                        {
+                            sk: '„Poďme rýchlo na električku!” (Felszálltok a villamosra jegy nélkül Bence ötletére)',
+                            cue: 'Hallgatsz Bencére, és bliccelve felszálltok a következő villamosra.',
+                            badge: '🧭 Bence ötlete',
+                            next: 'tram_ticket_inspector',
+                            confidenceDelta: -15
+                        },
+                        {
+                            sk: '„Dobrý deň! Hovoríte po anglicky? Kde je Michalská brána?”',
+                            cue: 'Udvariasan szlovákul köszönsz, majd a Mihály-kapu felé indulsz tájékozódni.',
+                            next: 'michalska_detour',
+                            confidenceDelta: 10
+                        }
+                    ]
+                },
+
+                polite_local_twist: {
+                    chapter: '2. Fejezet • Váratlan segítség az óvárosban',
+                    location: 'Obchodná ulica – A pékség előtt',
+                    title: 'A pozsonyi bácsi elmosolyodik!',
+                    npcSpeaker: 'Idős pozsonyi bácsi (Pekáreň előtt)',
+                    npcSlovak: '„Dobrý deň! Áno, Zvláštna ulica... Počkajte! Jaj, hát ti magyarok vagytok? Nyugodtan beszéljetek magyarul, pozsonyi vagyok!”',
+                    npcHungarian: '„Jó napot! Igen, a Zvláštna utca... Várjatok! Jaj, hát ti magyarok vagytok? Nyugodtan beszéljetek magyarul, pozsonyi vagyok!”',
+                    narrative: 'Mivel szépen, udvariasan szlovákul köszöntél („Dobrý deň! Prepáčte, prosím Vás...”), a bácsi arca felderül, és meghallva egymás közötti magyar szavaitokat, folyékonyan magyarra vált! Elmagyarázza, hogy a Zvláštna ulica csak 5 perc séta: menj egyenesen (Choďte rovno), aztán a sarkon lévő pékségnél fordulj balra (Zahnite doľava).',
+                    benceMood: 'Meglepett',
+                    benceComment: '„Micsoda mázli! De ha nem köszönsz neki szlovákul, meg se állt volna!”',
+                    lillaMood: 'Megkönnyebbült',
+                    lillaComment: '„Figyeljünk nagyon: egyenesen, aztán a pékségnél balra – ne hallgassunk Bencére, ha rövidíteni akar!”',
+                    friendBanter: {
+                        speaker: 'Bence',
+                        icon: '🚧',
+                        style: 'bg-amber-50 border-amber-400 text-amber-950',
+                        text: 'Bence egy elkerített mellékutcára mutat: „Nézzétek, ott van egy építkezéses rövidítés! Átmászunk a kordonon és 1 perc alatt ott vagyunk!”'
+                    },
+                    choices: [
+                        {
+                            sk: '„Ďakujem pekne! Dovidenia!” – Követed a bácsi útvonalát (Choďte rovno, na rohu je pekáreň, zahnite doľava).',
+                            cue: 'Udvariasan megköszönöd szlovákul, és pontosan követed az útbaigazítást.',
+                            badge: '⭐ Biztos út',
+                            next: 'ending_perfect',
+                            confidenceDelta: 25
+                        },
+                        {
+                            sk: '„Ďakujem pekne!” – Elindultok, de engedsz Bencének, és egy sarokkal előbb fordultok be.',
+                            cue: 'Megköszönöd, de Bence sürgetése miatt rossz sarkon fordultok be.',
+                            badge: '🧭 Bence hatása',
+                            next: 'ending_half_lunch',
+                            confidenceDelta: 5
+                        },
+                        {
+                            sk: 'Átmásztok Bencével a lezárt építkezésen a rövidítés reményében.',
+                            cue: 'Figyelmen kívül hagyod a lezárást, és átmászol a törmeléken.',
+                            badge: '⚠️ Veszélyes',
+                            next: 'ending_hospital',
+                            confidenceDelta: -25
+                        },
+                        {
+                            sk: 'Betértek a pékségbe kiflit venni, és csak utána indultok tovább.',
+                            cue: 'Elköltitek a maradék aprót pozsonyi kiflire, így kissé megkésve indultok.',
+                            next: 'ending_half_pastry',
+                            confidenceDelta: 10
+                        }
+                    ]
+                },
+
+                michalska_detour: {
+                    chapter: '2. Fejezet • Kerülőút a Mihály-kapunál',
+                    location: 'Michalská brána (Mihály-kapu)',
+                    title: 'A szűk utcák útvesztőjében',
+                    npcSpeaker: 'Könyvesbolti eladó',
+                    npcSlovak: '„Dobrý deň! Zvláštna ulica? Choďte rovno k pekárni a potom zahnite doprava.”',
+                    npcHungarian: '„Jó napot! Zvláštna utca? Menjenek egyenesen a pékségig, és utána forduljanak jobbra.”',
+                    narrative: 'A Mihály-kapunál egy fiatal eladó válaszol szlovákul. Mivel figyelmesen hallgattad a „Choďte rovno” (menjen egyenesen) és „zahnite doprava” (forduljon jobbra) szavakat, már majdnem látjátok a Zvláštna ulica táblát, de Lilla és Bence vitatkozik, melyik pékségről van szó.',
+                    benceMood: 'Kapkodó',
+                    benceComment: '„Szálljunk fel arra a villamosra, biztos elvisz odáig!”',
+                    lillaMood: 'Összpontosító',
+                    lillaComment: '„Itt van a sarkon a pékség: Na rohu je pekáreň! Forduljunk jobbra!”',
+                    friendBanter: {
+                        speaker: 'Lilla',
+                        icon: '🗺️',
+                        style: 'bg-sky-50 border-sky-400 text-sky-950',
+                        text: 'Lilla a Zsebszótárra mutat: „Nézd a mondatot: Na rohu je pekáreň! Ez pontosan az a sarok, amit az eladó mondott!”'
+                    },
+                    choices: [
+                        {
+                            sk: '„Ďakujem pekne! Dovidenia!” – Megköszönöd, és Lilla tanácsára a pékségnél jobbra fordulsz.',
+                            cue: 'Pontos szlovák szövegértéssel a helyes utcába fordultok be.',
+                            next: 'ending_half_pastry',
+                            confidenceDelta: 15
+                        },
+                        {
+                            sk: 'Megvesztek két felesleges villamosjegyet, és utaztok egy megállót.',
+                            cue: 'Biztonsági játék: drága jegyet vesztek egyetlen megállóra, de odaértek.',
+                            next: 'ending_half_pastry',
+                            confidenceDelta: 5
+                        },
+                        {
+                            sk: 'Hallgatsz Bencére, és a Duna-part felé veszitek az irányt.',
+                            cue: 'Rossz irányba indultok a folyó és a híd felé.',
+                            next: 'ending_bad_bus',
+                            confidenceDelta: -20
+                        }
+                    ]
+                },
+
+                rude_reaction: {
+                    chapter: '2. Fejezet • Rossz indítás',
+                    location: 'Staré Mesto – Mellékutca',
+                    title: 'Senki nem áll meg az udvariatlan kiabálásra',
+                    npcSpeaker: 'Siető pozsonyi járókelő',
+                    npcSlovak: '„Prepáčte, nemám čas...” (Elnézést, nincs időm...)',
+                    npcHungarian: 'Mivel nem köszöntél udvariasan („Dobrý deň!”), az emberek tovább sietnek.',
+                    narrative: 'Pozsonyban is fontos az alapvető udvariasság. Köszönés nélkül mindenki csak legyint és továbbmegy. Bence egyre idegesebb, és a Duna-híd felé kezd rángatni titeket, mondván, hogy a túlparton biztos ott parkol a magyar busz.',
+                    benceMood: 'Dühös',
+                    benceComment: '„Látod, nem segítenek! Gyerünk át a hídon Petržalkára!”',
+                    lillaMood: 'Aggódó',
+                    lillaComment: '„Próbáljuk meg még egyszer szépen: Dobrý deň! Prepáčte, prosím Vás!”',
+                    friendBanter: {
+                        speaker: 'Lilla',
+                        icon: '💡',
+                        style: 'bg-emerald-50 border-emerald-400 text-emerald-950',
+                        text: 'Lilla megragadja a karod: „Még nincs késő! Ott jön egy kedves bácsi, köszönj neki szépen szlovákul!”'
+                    },
+                    choices: [
+                        {
+                            sk: '„Dobrý deň! Prepáčte, prosím Vás, kde je Zvláštna ulica?”',
+                            cue: 'Korrigálod a hibát, és udvariasan szlovákul megszólítod az arra sétáló bácsit.',
+                            next: 'polite_local_twist',
+                            confidenceDelta: 20
+                        },
+                        {
+                            sk: 'Követed Bencét a Duna-hídon át Petržalka irányába.',
+                            cue: 'Pánikból elhagyjátok az óvárost és átmentek a Duna túlpartjára.',
+                            next: 'ending_bad_bus',
+                            confidenceDelta: -25
+                        }
+                    ]
+                },
+
+                tram_ticket_inspector: {
+                    chapter: '2. Fejezet • Ellenőrzés a villamoson',
+                    location: 'Pozsonyi villamos (MHD Bratislava)',
+                    title: 'Jegyellenőrök és városi rendőrök!',
+                    npcSpeaker: 'Jegyellenőr & Mestská polícia',
+                    npcSlovak: '„Dobrý deň! Kontrola cestovných lístkov! Nemáte lístok? Poďte s nami!”',
+                    npcHungarian: '„Jó napot! Menetjegy-ellenőrzés! Nincs jegyük? Jöjjenek velünk!”',
+                    narrative: 'Alig indult el a villamos, két ellenőr és a megállóban várakozó városi rendőr (Mestská polícia) lépett oda hozzátok. Mivel nincs érvényes jegyetek, azonnal leszállítanak titeket.',
+                    benceMood: 'Megbánó',
+                    benceComment: '„Bocs... tényleg vennünk kellett volna jegyet...”',
+                    lillaMood: 'Rémült',
+                    lillaComment: '„Mondd nekik udvariasan szlovákul, hogy eltévedtünk!”',
+                    friendBanter: {
+                        speaker: 'Lilla',
+                        icon: '🛡️',
+                        style: 'bg-sky-50 border-sky-400 text-sky-950',
+                        text: 'Lilla súgja: „Használd a Stratili sme sa mondatot! Talán megértik!”'
+                    },
+                    choices: [
+                        {
+                            sk: '„Dobrý deň! Prepáčte, prosím Vás, stratili sme sa!”',
+                            cue: 'Udvariasan bocsánatot kérsz szlovákul, így csak figyelmeztetést és helyszíni pótdíjat kaptok, de továbbengednek.',
+                            next: 'ending_half_pastry',
+                            confidenceDelta: 10
+                        },
+                        {
+                            sk: 'Némán állsz, majd megpróbálsz elszaladni a zebrán piros jelzésnél.',
+                            cue: 'Tiltott helyen való átkelés a városi rendőrség szeme láttára.',
+                            next: 'ending_police',
+                            confidenceDelta: -30
+                        }
+                    ]
+                },
+
+                // --- 6 BEFEJEZÉS ---
+                ending_perfect: {
+                    isEnding: true,
+                    endingId: 'perfect_bratislava',
+                    endingType: 'good',
+                    chapter: 'Befejezés (1/6) • Tökéletes Siker',
+                    location: 'Zvláštna ulica – Találkozópont',
+                    title: 'Pozsony hősei! Pontosan időben!',
+                    npcSpeaker: 'Osztályfőnök & Pozsonyi bácsi',
+                    npcSlovak: '„Výborne! Ďakujem pekne, dovidenia!” (Kiváló! Köszönöm szépen, viszontlátásra!)',
+                    npcHungarian: 'Az osztályfőnök és az egész osztály tapssal fogad titeket a busznál!',
+                    narrative: 'Az udvarias szlovák megszólításodnak hála a pozsonyi bácsi magyarul is segített, te pedig hibátlanul követted a szlovák irányokat (Choďte rovno, na rohu je pekáreň, zahnite doľava). 14:25-kor ott álltatok a Zvláštna ulica sarkán!',
+                    benceMood: 'Elismerő',
+                    benceComment: '„Oké, a Dobrý deň tényleg varázsszó Pozsonyban!”',
+                    lillaMood: 'Boldog',
+                    lillaComment: '„Szuper csapatmunka volt, egy percet sem késtünk!”',
+                    lesson: 'Tanulság: Egy udvarias helyi nyelvű köszönés („Dobrý deň! Prepáčte, prosím Vás...”) akkor is megnyitja az emberek szívét, ha utána kiderül, hogy közös nyelven is beszéltek.'
+                },
+
+                ending_half_pastry: {
+                    isEnding: true,
+                    endingId: 'half_pastry_ticket',
+                    endingType: 'half',
+                    chapter: 'Befejezés (2/6) • Tanulságos Félmegoldás',
+                    location: 'Zvláštna ulica – Sarok',
+                    title: 'A drága pozsonyi kifli (Félmegoldás)',
+                    npcSpeaker: 'Osztályfőnök',
+                    npcSlovak: '„Hlavne, že ste v poriadku!” (A fő, hogy rendben vagytok!)',
+                    npcHungarian: 'Kicsit drága volt a kitérő, de épségben megérkeztetek a buszhoz.',
+                    narrative: 'Bár a kitérők és a felesleges jegy- meg péksütemény-vásárlás elvitte a maradék zsebpénzeteket, a Zsebszótár szavaival végül megtaláltátok a Zvláštna ulica táblát, és időben felszálltatok a hazainduló buszra.',
+                    benceMood: 'Megkönnyebbült',
+                    benceComment: '„Elment a zsebpénz, de legalább a pozsonyi kifli finom volt!”',
+                    lillaMood: 'Hálás',
+                    lillaComment: '„A lényeg, hogy megtaláltuk a Zvláštna ulicát!”',
+                    lesson: 'Tanulság: Ha nem is megy minden elsőre tökéletesen, az alapvető tájékozódási szavakkal („Kde je...?”, „Na rohu je pekáreň”) mindig visszatalálsz a helyes útra.'
+                },
+
+                ending_half_lunch: {
+                    isEnding: true,
+                    endingId: 'half_missed_lunch',
+                    endingType: 'half',
+                    chapter: 'Befejezés (3/6) • Tanulságos Félmegoldás',
+                    location: 'Zvláštna ulica – Buszparkoló',
+                    title: 'Lekésett ebéd, megmenekült csapat (Félmegoldás)',
+                    npcSpeaker: 'Osztályfőnök',
+                    npcSlovak: '„Škoda, obed ste zmeškali, ale bus stíhate.” (Kár, az ebédet lekéstétek, de a buszt eléritek.)',
+                    npcHungarian: 'Korgó gyomorral, de épségben értetek vissza a csoporthoz.',
+                    narrative: 'A magyarul is tudó bácsi pontosan elmagyarázta az utat, de Bence egy sarokkal hamarabb fordult be. Mire visszataláltatok a Zvláštna ulicára, az osztály már befejezte a közös ebédet – ti viszont legalább elértétek a buszt!',
+                    benceMood: 'Bűntudatos',
+                    benceComment: '„Bocs, tényleg a pékséges sarokig kellett volna menni...”',
+                    lillaMood: 'Nyugodt',
+                    lillaComment: '„Semmi baj, a buszon van még szendvicsem, megosztom veletek!”',
+                    lesson: 'Tanulság: Hallgass figyelmesen a pontos útbaigazításra, és ne hagyd, hogy a türelmetlenség eltérítsen a megbeszélt útvonaltól!'
+                },
+
+                ending_bad_bus: {
+                    isEnding: true,
+                    endingId: 'bad_petrzalka_bus',
+                    endingType: 'bad',
+                    chapter: 'Befejezés (4/6) • Bukás',
+                    location: 'Duna-part – Petržalka oldal',
+                    title: 'Bukás: A Duna túlpartján ragadva',
+                    npcSpeaker: 'Helyi járókelő a hídnál',
+                    npcSlovak: '„Toto je Petržalka! Staré Mesto je na druhej strane Dunaja!”',
+                    npcHungarian: '„Ez itt Petržalka! Az Óváros a Duna túloldalán van!”',
+                    narrative: 'Udvariatlan kapkodás és Bence rossz megérzése miatt átgyalogoltatok a Duna túlpartjára. Mire visszakeveredtetek az óvárosba a Zvláštna ulicára, a hazainduló busznak már csak a hűlt helyét találtátok.',
+                    benceMood: 'Levert',
+                    benceComment: '„Nagyon rossz ötlet volt átjönni a hídon...”',
+                    lillaMood: 'Szomorú',
+                    lillaComment: '„Ha megkérdeztük volna szlovákul, hol van a Zvláštna ulica, sosem jövünk erre.”',
+                    lesson: 'Tanulság: Külföldön a pánik és az udvariatlanság helyett egyetlen kedves „Dobrý deň! Stratili sme sa.” mindent megoldott volna.'
+                },
+
+                ending_police: {
+                    isEnding: true,
+                    endingId: 'bad_mestska_policia',
+                    endingType: 'bad',
+                    chapter: 'Befejezés (5/6) • Rendőrségi ügy',
+                    location: 'Mestská polícia Bratislava – Őrszoba',
+                    title: 'Feltartóztatott a Mestská polícia!',
+                    npcSpeaker: 'Városi rendőr (Mestská polícia)',
+                    npcSlovak: '„Zostaňte tu, zavoláme vašu učiteľku!”',
+                    npcHungarian: '„Maradjanak itt, felhívjuk a tanárnőjüket!”',
+                    narrative: 'A jegy nélküli villamosozás és a tiltott helyen való átkelés miatt a pozsonyi városi rendőrség (Mestská polícia) feltartóztatott titeket. Az osztályfőnöknek kellett odajönnie kiváltani a csapatot, miközben az egész osztály rátok várt.',
+                    benceMood: 'Megbánó',
+                    benceComment: '„Soha többé nem bliccelek...”',
+                    lillaMood: 'Kimerült',
+                    lillaComment: '„Nagyon kellemetlen volt a tanár néni előtt...”',
+                    lesson: 'Tanulság: Külföldön is tartsd be a közlekedési szabályokat, és ha bajba kerülsz, maradj nyugodt és udvarias!'
+                },
+
+                ending_hospital: {
+                    isEnding: true,
+                    endingId: 'bad_hospital_shortcut',
+                    endingType: 'bad',
+                    chapter: 'Befejezés (6/6) • Kórház',
+                    location: 'Univerzitná nemocnica Bratislava – Sürgősségi',
+                    title: 'Bokaficam a lezárt építkezésen!',
+                    npcSpeaker: 'Pozsonyi sürgősségi orvos',
+                    npcSlovak: '„Čo sa stalo? Bolí vás členok?”',
+                    npcHungarian: '„Mi történt? Fáj a bokája?”',
+                    narrative: 'Bence ötletére átmásztatok egy lezárt építkezésen a Zvláštna ulica rövidítéséhez, de megcsúsztál a törmeléken. Csúnya bokaficammal mentő vitt a pozsonyi sürgősségire, ahol a kirándulás vége várakozással telt.',
+                    benceMood: 'Bűntudatos',
+                    benceComment: '„Ne haragudj, csak gyorsabban oda akartam érni...”',
+                    lillaMood: 'Aggódó',
+                    lillaComment: '„Már hívtuk a tanár nénit, mindjárt itt van!”',
+                    lesson: 'Tanulság: A lezárt területek és építkezések mindenhol veszélyesek – az 5 perces biztonságos séta mindig jobb a vakmerő rövidítésnél.'
+                }
+            };
+
+            // --- 5. DOM ELEMEK ---
+            const elHeaderLocation = document.getElementById('header-location');
+            const elHeaderConfidence = document.getElementById('header-confidence');
+            const elGlobalHintLabel = document.getElementById('global-hint-label');
+            const elEndingsCount = document.getElementById('endings-count');
+            const elModalEndingsCount = document.getElementById('modal-endings-count');
+            const elBenceMood = document.getElementById('bence-mood');
+            const elBenceComment = document.getElementById('bence-comment');
+            const elLillaMood = document.getElementById('lilla-mood');
+            const elLillaComment = document.getElementById('lilla-comment');
+            const elDictionaryList = document.getElementById('dictionary-list');
+            const elStoryPanel = document.getElementById('story-panel');
+            const elChoicesPanel = document.getElementById('choices-panel');
+            const elEndingsModal = document.getElementById('endings-modal');
+            const elEndingsGrid = document.getElementById('endings-grid');
+
+            // --- 6. SZLOVÁK ZSEBSZÓTÁR KIRAJZOLÁSA ---
+            function renderDictionary() {
+                elDictionaryList.innerHTML = '';
+                dictionaryEntries.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-slate-800/85 hover:bg-slate-800 border border-slate-700/80 rounded-xl p-2 transition-colors';
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-1 mb-0.5">
+                            <span class="font-bold text-emerald-300 text-xs">${item.sk}</span>
+                            <span class="text-[10px] bg-slate-700 text-slate-300 px-1.5 rounded shrink-0">${item.tag}</span>
+                        </div>
+                        <div class="text-[10px] text-amber-300/90 italic mb-0.5">Kiejtés: ${item.phonetic}</div>
+                        <p class="text-[11px] text-slate-200 leading-snug">${item.hu}</p>
+                    `;
+                    elDictionaryList.appendChild(card);
+                });
+            }
+
+            // --- 7. FEJLÉC FRISSÍTÉSE ---
+            function updateHeaderUI(locationText) {
+                state.confidence = Math.max(0, Math.min(100, state.confidence));
+                elHeaderLocation.textContent = locationText;
+                elHeaderConfidence.textContent = `${state.confidence}%`;
+
+                if (state.confidence >= 65) {
+                    elHeaderConfidence.className = 'text-emerald-400 font-bold';
+                } else if (state.confidence >= 35) {
+                    elHeaderConfidence.className = 'text-amber-400 font-bold';
+                } else {
+                    elHeaderConfidence.className = 'text-rose-400 font-bold';
+                }
+
+                elGlobalHintLabel.textContent = state.globalHintOn ? 'Magyar fordítás: BE' : 'Magyar fordítás: KI';
+                elEndingsCount.textContent = state.unlockedEndings.length;
+                elModalEndingsCount.textContent = state.unlockedEndings.length;
+            }
+
+            // --- 8. BEFEJEZÉS MENTÉSE ---
+            function saveEnding(endingId) {
+                if (!state.unlockedEndings.includes(endingId)) {
+                    state.unlockedEndings.push(endingId);
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.unlockedEndings));
+                    elEndingsCount.textContent = state.unlockedEndings.length;
+                    elModalEndingsCount.textContent = state.unlockedEndings.length;
+                }
+            }
+
+            // --- 9. JELENET MEGJELENÍTÉSE ---
+            function renderScene(nodeId) {
+                const node = storyNodes[nodeId];
+                if (!node) return;
+
+                state.currentNodeId = nodeId;
+                updateHeaderUI(node.location);
+
+                // Útitársak frissítése
+                elBenceMood.textContent = node.benceMood;
+                elBenceComment.textContent = node.benceComment;
+                elLillaMood.textContent = node.lillaMood;
+                elLillaComment.textContent = node.lillaComment;
+
+                // Animáció újraindítása
+                elStoryPanel.classList.remove('animate-scene');
+                void elStoryPanel.offsetWidth;
+                elStoryPanel.classList.add('animate-scene');
+                elStoryPanel.innerHTML = '';
+
+                const topBlock = document.createElement('div');
+                topBlock.className = 'space-y-2.5';
+
+                // Fejezet és cím
+                const headerRow = document.createElement('div');
+                headerRow.className = 'flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2';
+                headerRow.innerHTML = `
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">${node.chapter}</span>
+                        <h2 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">${node.title}</h2>
+                    </div>
+                    <span class="text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1 rounded-full">
+                        📍 ${node.location}
+                    </span>
+                `;
+                topBlock.appendChild(headerRow);
+
+                // Szlovák párbeszéd doboz + fordítás kapcsoló
+                const npcBox = document.createElement('div');
+                npcBox.className = 'bg-slate-900 text-white rounded-xl p-3 border-l-4 border-sky-400 shadow-sm';
+                npcBox.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-sky-300">🇸🇰 ${node.npcSpeaker}</span>
+                        <button id="btn-scene-hint" type="button" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-600 px-2 py-0.5 rounded-md font-semibold cursor-pointer">
+                            ${state.globalHintOn ? '🙈 Fordítás elrejtése' : '💡 Magyar fordítás'}
+                        </button>
+                    </div>
+                    <p class="text-sm sm:text-[15px] font-semibold text-white leading-snug">${node.npcSlovak}</p>
+                    <p id="npc-hint-text" class="${state.globalHintOn ? '' : 'hidden'} text-xs text-amber-200/95 italic mt-1.5 pt-1.5 border-t border-slate-700">
+                        ${node.npcHungarian}
+                    </p>
+                `;
+                topBlock.appendChild(npcBox);
+
+                // Narratíva
+                const narrativeP = document.createElement('p');
+                narrativeP.className = 'text-slate-800 text-xs sm:text-sm leading-relaxed';
+                narrativeP.textContent = node.narrative;
+                topBlock.appendChild(narrativeP);
+
+                // Baráti közbeszólás sáv
+                if (node.friendBanter) {
+                    const banterBox = document.createElement('div');
+                    banterBox.className = `${node.friendBanter.style} border-2 rounded-xl p-2.5 flex items-start gap-2.5 shadow-sm`;
+                    banterBox.innerHTML = `
+                        <span class="text-lg shrink-0">${node.friendBanter.icon}</span>
+                        <div class="text-xs leading-snug">
+                            <span class="font-bold uppercase tracking-wider block mb-0.5">Útitárs közbeszólása – ${node.friendBanter.speaker}:</span>
+                            <span>${node.friendBanter.text}</span>
+                        </div>
+                    `;
+                    topBlock.appendChild(banterBox);
+                }
+
+                // Befejezés tanulság doboz
+                if (node.isEnding) {
+                    saveEnding(node.endingId);
+                    const endingStyle = node.endingType === 'good'
+                        ? 'bg-emerald-50 border-emerald-500 text-emerald-950'
+                        : (node.endingType === 'half'
+                            ? 'bg-amber-50 border-amber-500 text-amber-950'
+                            : 'bg-rose-50 border-rose-500 text-rose-950');
+
+                    const lessonBox = document.createElement('div');
+                    lessonBox.className = `${endingStyle} border-2 rounded-xl p-3 text-xs sm:text-sm font-medium leading-snug`;
+                    lessonBox.textContent = node.lesson;
+                    topBlock.appendChild(lessonBox);
+                }
+
+                elStoryPanel.appendChild(topBlock);
+
+                // Jeleneten belüli fordítás gomb eseménykezelője
+                const btnSceneHint = document.getElementById('btn-scene-hint');
+                const npcHintText = document.getElementById('npc-hint-text');
+                if (btnSceneHint && npcHintText) {
+                    btnSceneHint.addEventListener('click', () => {
+                        state.globalHintOn = !state.globalHintOn;
+                        npcHintText.classList.toggle('hidden', !state.globalHintOn);
+                        btnSceneHint.textContent = state.globalHintOn ? '🙈 Fordítás elrejtése' : '💡 Magyar fordítás';
+                        elGlobalHintLabel.textContent = state.globalHintOn ? 'Magyar fordítás: BE' : 'Magyar fordítás: KI';
+                    });
+                }
+
+                // --- 10. VÁLASZTÓGOMBOK (2x2 RÁCS) ---
+                elChoicesPanel.innerHTML = '';
+
+                if (node.isEnding) {
+                    const restartBtn = document.createElement('button');
+                    restartBtn.type = 'button';
+                    restartBtn.className = 'choice-btn bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold p-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer';
+                    restartBtn.innerHTML = '<span>🔄</span> <span>Újrajátszás – Próbálj ki egy másik útvonalat!</span>';
+                    restartBtn.addEventListener('click', restartGame);
+
+                    const galleryBtn = document.createElement('button');
+                    galleryBtn.type = 'button';
+                    galleryBtn.className = 'choice-btn bg-purple-400 hover:bg-purple-300 text-slate-950 font-bold p-3 rounded-xl text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer';
+                    galleryBtn.innerHTML = `<span>🏆</span> <span>Befejezések megtekintése (${state.unlockedEndings.length}/6)</span>`;
+                    galleryBtn.addEventListener('click', openEndingsModal);
+
+                    elChoicesPanel.appendChild(restartBtn);
+                    elChoicesPanel.appendChild(galleryBtn);
+                } else {
+                    node.choices.slice(0, 4).forEach(choice => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'choice-btn bg-white hover:bg-sky-50 text-slate-900 p-2.5 sm:p-3 rounded-xl text-left flex flex-col justify-between cursor-pointer';
+
+                        const topLine = document.createElement('div');
+                        topLine.className = 'flex items-start justify-between gap-2 mb-1';
+
+                        const skSpan = document.createElement('span');
+                        skSpan.className = 'font-bold text-xs sm:text-[13px] text-slate-950 leading-snug';
+                        skSpan.textContent = choice.sk;
+                        topLine.appendChild(skSpan);
+
+                        if (choice.badge) {
+                            const badgeSpan = document.createElement('span');
+                            badgeSpan.className = 'text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded shrink-0';
+                            badgeSpan.textContent = choice.badge;
+                            topLine.appendChild(badgeSpan);
+                        }
+
+                        const cueSpan = document.createElement('span');
+                        cueSpan.className = 'text-[11px] text-slate-600 leading-tight';
+                        cueSpan.textContent = choice.cue;
+
+                        btn.appendChild(topLine);
+                        btn.appendChild(cueSpan);
+
+                        btn.addEventListener('click', () => {
+                            state.confidence += (choice.confidenceDelta || 0);
+                            renderScene(choice.next);
+                        });
+
+                        elChoicesPanel.appendChild(btn);
+                    });
+                }
+            }
+
+            // --- 11. BEFEJEZÉSEK MODAL KEZELÉSE ---
+            function openEndingsModal() {
+                elEndingsGrid.innerHTML = '';
+                endingsCatalog.forEach(item => {
+                    const unlocked = state.unlockedEndings.includes(item.id);
+                    const card = document.createElement('div');
+                    card.className = unlocked
+                        ? 'bg-white border-2 border-slate-900 rounded-xl p-3 shadow-sm'
+                        : 'bg-slate-100 border-2 border-slate-300 rounded-xl p-3 opacity-70';
+
+                    card.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <div class="flex items-center gap-2 font-bold text-slate-900">
+                                <span class="text-xl">${unlocked ? item.icon : '🔒'}</span>
+                                <span>${unlocked ? item.title : 'Felfedezetlen befejezés'}</span>
+                            </div>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${unlocked ? item.badgeClass : 'bg-slate-200 text-slate-600 border-slate-300'}">
+                                ${item.badge}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            ${unlocked ? item.summary : 'Játssz újra és hozz más döntéseket Pozsonyban, hogy feloldd ezt a kimenetelt!'}
+                        </p>
+                    `;
+                    elEndingsGrid.appendChild(card);
+                });
+
+                elEndingsModal.classList.remove('hidden');
+                elEndingsModal.classList.add('flex');
+            }
+
+            function closeEndingsModal() {
+                elEndingsModal.classList.add('hidden');
+                elEndingsModal.classList.remove('flex');
+            }
+
+            function restartGame() {
+                state.confidence = 50;
+                renderScene('start');
+            }
+
+            // --- 12. ESEMÉNYKEZELŐK ÉS INDÍTÁS ---
+            document.getElementById('btn-global-hint').addEventListener('click', () => {
+                state.globalHintOn = !state.globalHintOn;
+                renderScene(state.currentNodeId);
+            });
+            document.getElementById('btn-restart').addEventListener('click', restartGame);
+            document.getElementById('btn-endings').addEventListener('click', openEndingsModal);
+            document.getElementById('btn-close-modal').addEventListener('click', closeEndingsModal);
+            elEndingsModal.addEventListener('click', (e) => {
+                if (e.target === elEndingsModal) closeEndingsModal();
+            });
+
+            renderDictionary();
+            renderScene('start');
+        });
+    </script>
+</body>
+</html>
