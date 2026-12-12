@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Felvételi KvízMester – Középiskolai felvételi gyakorló</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .crop-container { position: relative; display: inline-block; user-select: none; cursor: crosshair; }
+    .crop-selection { position: absolute; border: 2px dashed #ef4444; background-color: rgba(239, 68, 68, 0.15); pointer-events: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Fejléc -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold text-lg">FK</div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg text-slate-900 leading-tight">Felvételi KvízMester</h1>
+          <p class="text-xs text-slate-500 hidden md:block">Központi írásbeli gyakorló &amp; versenyrendszer</p>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-2">
+        <button onclick="switchTab('home')" id="nav-home" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700">Feladatsorok</button>
+        <button onclick="switchTab('myresults')" id="nav-myresults" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">Saját eredményeim</button>
+        <button onclick="switchTab('leaderboard')" id="nav-leaderboard" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">Ranglista</button>
+        <button onclick="switchTab('teacher')" id="nav-teacher" class="nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100">Admin</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <div id="user-pill-area">
+          <button onclick="openAuthModal('login')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Belépés / Regisztráció</button>
+        </div>
+        <span id="fb-status" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- 1. KEZDŐLAP -->
+    <section id="view-home" class="space-y-6">
+      <div class="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-600 rounded-2xl p-6 sm:p-8 text-white shadow-md">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="max-w-2xl">
+            <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-semibold uppercase mb-2">Oktatási Hivatal feladatlapok alapján</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">Készülj fel magabiztosan a középiskolai felvételire!</h2>
+            <p class="text-indigo-100 text-sm sm:text-base">Gyakorló módban azonnali javítókulcsot kapsz, verseny módban pedig 45 perces időméréssel mérheted össze a tudásodat.</p>
+          </div>
+
+          <div class="bg-white/15 backdrop-blur-sm border border-white/25 rounded-xl p-4 min-w-[240px] max-w-xs">
+            <div class="text-xs text-indigo-100 font-semibold uppercase">Diák fiók</div>
+            <div class="font-bold text-base mt-0.5" id="hero-username">Vendég (nincs belépve)</div>
+            <p class="text-xs text-indigo-100 mt-1" id="hero-user-hint">Lépj be becenévvel és 4 jegyű PIN-nel az eredményeid mentéséhez!</p>
+            <button onclick="openAuthModal('register')" id="hero-auth-btn" class="mt-2.5 w-full py-1.5 px-3 rounded-lg bg-white text-indigo-700 hover:bg-indigo-50 text-xs font-bold">Gyors regisztráció (e-mail nélkül)</button>
+          </div>
+        </div>
+
+        <div class="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white/10 p-4 rounded-xl border border-white/20">
+          <div>
+            <label class="block text-xs font-semibold text-indigo-100 mb-1">Képzési forma</label>
+            <select id="filter-category" onchange="renderTestList()" class="w-full px-3 py-2 rounded-lg bg-white text-slate-900 text-sm font-medium">
+              <option value="all">Minden kategória</option>
+              <option value="9_evfolyam" selected>9. évfolyamra (8. osztályosok)</option>
+              <option value="8_osztalyos">8 osztályos gimnázium (6.-osok)</option>
+              <option value="6_osztalyos">6 osztályos gimnázium (4.-esok)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-indigo-100 mb-1">Tantárgy</label>
+            <select id="filter-subject" onchange="renderTestList()" class="w-full px-3 py-2 rounded-lg bg-white text-slate-900 text-sm font-medium">
+              <option value="all">Magyar és Matematika is</option>
+              <option value="magyar">Magyar nyelv</option>
+              <option value="matek">Matematika</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-indigo-100 mb-1">Játékmód</label>
+            <select id="selected-mode" class="w-full px-3 py-2 rounded-lg bg-white text-slate-900 text-sm font-medium">
+              <option value="practice">Gyakorló mód (azonnali javítókulcs)</option>
+              <option value="exam">Verseny mód (45 perc + Ranglista)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-slate-800">Elérhető feladatsorok</h3>
+          <span id="test-count-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">0 feladatsor</span>
+        </div>
+        <div id="test-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      </div>
+    </section>
+
+    <!-- 2. KVÍZ FELÜLET -->
+    <section id="view-quiz" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3 sticky top-16 z-30">
+        <div>
+          <div class="flex items-center gap-2">
+            <button onclick="exitQuiz()" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-2 py-1 rounded bg-slate-100">← Kilépés</button>
+            <h2 id="quiz-title" class="font-bold text-base sm:text-lg text-slate-900">Feladatsor</h2>
+          </div>
+          <p id="quiz-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="quiz-timer-box" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-mono font-bold text-sm">
+            ⏱ <span id="quiz-timer">45:00</span>
+          </div>
+          <div class="px-3.5 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-800 font-bold text-sm">
+            Pontszám: <span id="quiz-live-score">0</span> / <span id="quiz-max-score">50</span>
+          </div>
+          <button onclick="finishQuiz()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">Befejezés és értékelés</button>
+        </div>
+      </div>
+      <div id="quiz-nav-pills" class="flex flex-wrap gap-1.5 bg-white p-3 rounded-xl border border-slate-200 shadow-sm"></div>
+      <div id="quiz-questions-container" class="space-y-6"></div>
+    </section>
+
+    <!-- 3. EREDMÉNYÖSSZESÍTŐ -->
+    <section id="view-result" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-sm text-center max-w-3xl mx-auto">
+        <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-3xl mx-auto mb-3">🏆</div>
+        <h2 class="text-2xl font-extrabold text-slate-900" id="result-heading">Szép munka!</h2>
+        <p class="text-slate-500 text-sm mt-1" id="result-subheading"></p>
+        <div class="grid grid-cols-3 gap-4 my-6 max-w-lg mx-auto">
+          <div class="bg-indigo-50 rounded-xl p-4 border border-indigo-100"><div class="text-xs font-semibold text-indigo-600 uppercase">Pontszám</div><div class="text-2xl font-extrabold text-indigo-900 mt-1" id="result-points">0 / 50</div></div>
+          <div class="bg-emerald-50 rounded-xl p-4 border border-emerald-100"><div class="text-xs font-semibold text-emerald-600 uppercase">Százalék</div><div class="text-2xl font-extrabold text-emerald-900 mt-1" id="result-percent">0%</div></div>
+          <div class="bg-amber-50 rounded-xl p-4 border border-amber-100"><div class="text-xs font-semibold text-amber-600 uppercase">Időtartam</div><div class="text-2xl font-extrabold text-amber-900 mt-1" id="result-time">00:00</div></div>
+        </div>
+        <div class="text-left bg-slate-50 rounded-xl p-4 border border-slate-200 mb-6">
+          <h3 class="font-bold text-sm text-slate-800 mb-3">Témakörönkénti teljesítmény:</h3>
+          <div id="result-topic-bars" class="space-y-2.5"></div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="switchTab('home')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Vissza a feladatsorokhoz</button>
+          <button onclick="switchTab('myresults')" class="px-5 py-2.5 rounded-xl bg-slate-800 text-white font-bold text-sm">Saját eredményeim</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. SAJÁT EREDMÉNYEIM -->
+    <section id="view-myresults" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div id="myresults-guest-notice" class="text-center py-8">
+          <div class="text-4xl mb-2">🔒</div>
+          <h2 class="text-lg font-bold text-slate-900">Lépj be a saját eredményeid megtekintéséhez!</h2>
+          <p class="text-sm text-slate-500 mt-1 mb-4">Becenévvel és 4 jegyű PIN-kóddal visszanézheted az eredményeidet.</p>
+          <button onclick="openAuthModal('login')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Belépés / Regisztráció</button>
+        </div>
+        <div id="myresults-content" class="hidden space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
+            <h2 class="text-xl font-extrabold text-slate-900">Saját eredményeim – <span id="myresults-name" class="text-indigo-600"></span></h2>
+            <div class="flex gap-3">
+              <div class="px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-900 text-xs font-bold">Kitöltések: <span id="my-stat-count">0</span> db</div>
+              <div class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-900 text-xs font-bold">Átlag: <span id="my-stat-avg">0%</span></div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase bg-slate-50"><th class="py-3 px-4">Dátum</th><th class="py-3 px-4">Feladatsor</th><th class="py-3 px-4">Mód</th><th class="py-3 px-4">Pontszám</th><th class="py-3 px-4">Százalék</th><th class="py-3 px-4">Idő</th></tr></thead>
+              <tbody id="myresults-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. RANGLISTA -->
+    <section id="view-leaderboard" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div><h2 class="text-xl font-extrabold text-slate-900">🏅 Élő Ranglista</h2><p class="text-sm text-slate-500">Legmagasabb pontszámok és leggyorsabb megoldások</p></div>
+          <div class="flex gap-2">
+            <select id="lb-filter-subject" onchange="renderLeaderboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm"><option value="all">Minden tantárgy</option><option value="magyar">Magyar nyelv</option><option value="matek">Matematika</option></select>
+            <select id="lb-filter-category" onchange="renderLeaderboard()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm"><option value="all">Minden kategória</option><option value="9_evfolyam">9. évfolyam</option><option value="8_osztalyos">8 osztályos</option><option value="6_osztalyos">6 osztályos</option></select>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead><tr class="border-b border-slate-200 text-xs font-bold text-slate-500 uppercase bg-slate-50"><th class="py-3 px-4">#</th><th class="py-3 px-4">Becenév</th><th class="py-3 px-4">Feladatsor</th><th class="py-3 px-4">Mód</th><th class="py-3 px-4">Pontszám</th><th class="py-3 px-4">Idő</th><th class="py-3 px-4">Dátum</th></tr></thead>
+            <tbody id="leaderboard-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ADMIN / TANÁRI MŰHELY -->
+    <section id="view-teacher" class="hidden space-y-6">
+      <div id="teacher-lock-box" class="bg-white rounded-2xl border border-slate-200 p-8 max-w-md mx-auto text-center shadow-sm">
+        <div class="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xl mx-auto mb-3">🔐</div>
+        <h2 class="text-lg font-bold text-slate-900">Adminisztrátori belépés</h2>
+        <div class="flex gap-2 mt-4">
+          <input type="password" id="teacher-pin-input" onkeydown="if(event.key==='Enter') unlockTeacher()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-center font-mono text-base" placeholder="Admin jelszó" />
+          <button onclick="unlockTeacher()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm">Belépés</button>
+        </div>
+      </div>
+
+      <div id="teacher-panel" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+            <div><h2 class="text-xl font-extrabold text-slate-900">📄 Felvételi PDF feldolgozása</h2></div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="downloadBackupJson()" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">💾 Biztonsági mentés (JSON)</button>
+              <label class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">📂 Visszaállítás JSON-ból<input type="file" accept="application/json" onchange="restoreBackupJson(event)" class="hidden" /></label>
+              <button onclick="seedDefaultTestsToFirebase()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">🔄 Alapcsomag szinkronizálása</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
+            <div><label class="block text-xs font-bold mb-1">1. Feladatlap PDF *</label><input type="file" id="pdf-worksheet-input" accept="application/pdf" onchange="handlePdfSelect(event, 'worksheet')" class="w-full text-xs" /></div>
+            <div><label class="block text-xs font-bold mb-1">2. Javítókulcs PDF</label><input type="file" id="pdf-key-input" accept="application/pdf" onchange="handlePdfSelect(event, 'key')" class="w-full text-xs" /></div>
+            <div><label class="block text-xs font-bold mb-1">Kategória</label><select id="import-category" class="w-full px-3 py-2 rounded-lg border text-sm"><option value="9_evfolyam">9. évfolyam</option><option value="8_osztalyos">8 osztályos</option><option value="6_osztalyos">6 osztályos</option></select></div>
+            <div><label class="block text-xs font-bold mb-1">Tantárgy</label><select id="import-subject" class="w-full px-3 py-2 rounded-lg border text-sm"><option value="matek">Matematika</option><option value="magyar">Magyar nyelv</option></select></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <button onclick="processUploadedPdfs()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">⚙️ Feladatok kinyerése</button>
+            <button onclick="openPdfCropperModal(null, 1)" id="btn-open-pdf-viewer" class="hidden px-4 py-2.5 rounded-xl bg-amber-500 text-white font-bold text-sm">✂️ PDF ábravágó</button>
+            <span id="pdf-process-status" class="text-xs font-medium text-slate-600"></span>
+          </div>
+        </div>
+
+        <div id="draft-editor-box" class="hidden bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b pb-4">
+            <input type="text" id="draft-title-input" class="flex-1 min-w-[260px] px-3 py-2 rounded-xl border font-bold text-base" />
+            <div class="flex items-center gap-3">
+              <div id="draft-image-warning-badge" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-900 text-xs font-bold">⚠️ Ellenőrzés</div>
+              <button onclick="publishDraftToFirebase()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">✔ Mentés és publikálás</button>
+            </div>
+          </div>
+          <div id="draft-questions-list" class="space-y-4"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <h3 class="text-lg font-bold text-slate-900 mb-4">📚 Adatbázisban tárolt feladatsorok</h3>
+          <div id="teacher-existing-tests" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- DIÁK BELÉPÉS MODAL -->
+  <div id="auth-modal" onclick="closeAuthModal()" class="hidden fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b pb-3">
+        <div class="flex gap-2">
+          <button id="tab-btn-login" onclick="switchAuthMode('login')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Belépés</button>
+          <button id="tab-btn-register" onclick="switchAuthMode('register')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Új regisztráció</button>
+        </div>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+      </div>
+      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900">
+        <strong>GDPR:</strong> Nem kérünk e-mail-címet! Csak egy becenevet és egy 4 jegyű PIN-kódot adj meg.
+      </div>
+      <div class="space-y-3">
+        <div><label class="block text-xs font-bold mb-1">Becenév / Jelige</label><input type="text" id="auth-nickname" maxlength="20" class="w-full px-3 py-2 rounded-xl border text-sm" placeholder="pl. Villam_8b" /></div>
+        <div><label class="block text-xs font-bold mb-1">4 jegyű PIN-kód</label><input type="password" id="auth-pin" maxlength="4" inputmode="numeric" onkeydown="if(event.key==='Enter') submitAuthForm()" class="w-full px-3 py-2 rounded-xl border text-sm font-mono tracking-widest" placeholder="••••" /></div>
+        <div id="auth-gdpr-row" class="hidden"><label class="flex items-start gap-2 text-xs text-slate-600"><input type="checkbox" id="auth-gdpr-check" class="mt-0.5" /><span>Elfogadom, hogy álnevet használok, és az eredményeim a gyakorláshoz tárolódnak.</span></label></div>
+        <p id="auth-error-msg" class="hidden text-xs font-bold text-rose-600"></p>
+        <button onclick="submitAuthForm()" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Belépés</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PDF ÁBRAKIVÁGÓ MODAL -->
+  <div id="pdf-cropper-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">✂️ Ábra kivágása (húzd az egeret, vagy Ctrl+V)</h3>
+        <div class="flex items-center gap-2">
+          <button onclick="changePdfPage(-1)" class="px-2 py-1 rounded bg-slate-700 text-xs">◀</button>
+          <span class="text-xs font-mono"><span id="cropper-page-num">1</span>/<span id="cropper-page-count">1</span></span>
+          <button onclick="changePdfPage(1)" class="px-2 py-1 rounded bg-slate-700 text-xs">▶</button>
+          <button onclick="closePdfCropperModal()" class="ml-2 px-3 py-1 rounded bg-rose-600 text-xs font-bold">✕</button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto bg-slate-200 p-4 flex justify-center">
+        <div id="pdf-canvas-wrapper" class="crop-container bg-white"><canvas id="pdf-render-canvas"></canvas><div id="crop-selection-box" class="crop-selection hidden"></div></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t flex items-center justify-between">
+        <span class="text-xs text-slate-600" id="crop-dimensions-label">Jelölj ki egy területet!</span>
+        <button onclick="applyCroppedImage()" id="btn-apply-crop" disabled class="px-4 py-2 rounded-xl bg-emerald-600 disabled:bg-slate-300 text-white font-bold text-xs">✔ Csatolás</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KÉP NAGYÍTÓ MODAL -->
+  <div id="image-zoom-modal" onclick="this.classList.add('hidden')" class="hidden fixed inset-0 z-50 bg-slate-900/85 flex items-center justify-center p-4">
+    <div class="bg-white p-3 rounded-2xl max-w-4xl max-h-[90vh] overflow-auto" onclick="event.stopPropagation()">
+      <div id="image-zoom-content" class="flex justify-center"></div>
+    </div>
+  </div>
+
+  <!-- MODULÁRIS JAVASCRIPT FÁJLOK -->
+  <script src="data_2026.js"></script>
+  <script src="app.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
