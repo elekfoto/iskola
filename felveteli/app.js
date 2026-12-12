@@ -1,4 +1,3 @@
-const ADMIN_PASSWORD = "ElekTanar2026";
 const FB_ROOT = "felveteli_kviz";
 const DATA_SCHEMA_VERSION = "2026_v3_modular";
 
@@ -13,11 +12,17 @@ const firebaseConfig = {
 };
 
 let db = null;
+let auth = null;
 let firebaseReady = false;
 try {
   if (window.firebase) {
-    firebase.initializeApp(firebaseConfig);
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
     db = firebase.database();
+    if (firebase.auth) {
+      auth = firebase.auth();
+    }
     firebaseReady = true;
   }
 } catch (e) { console.warn("Firebase init:", e); }
@@ -48,23 +53,13 @@ window.addEventListener("DOMContentLoaded", async () => {
   if (firebaseReady && db) {
     setFbBadge("connecting");
     try {
-      const snap = await db.ref(`${FB_ROOT}/feladatsorok`).once("value");
-      const ver = (await db.ref(`${FB_ROOT}/schema_version`).once("value")).val();
+      const snap = await db.ref(`${FB_ROOT}/feladatsorok`).once("value"); const ver = (await db.ref(`${FB_ROOT}/schema_version`).once("value")).val();
       if (!snap.val() || ver !== DATA_SCHEMA_VERSION) {
         const merged = snap.val() ? { ...snap.val(), ...allTests } : allTests;
-        await db.ref(`${FB_ROOT}/feladatsorok`).set(merged);
-        await db.ref(`${FB_ROOT}/schema_version`).set(DATA_SCHEMA_VERSION);
+        await db.ref(`${FB_ROOT}/feladatsorok`).set(merged); await db.ref(`${FB_ROOT}/schema_version`).set(DATA_SCHEMA_VERSION);
       }
 
-      db.ref(`${FB_ROOT}/feladatsorok`).on("value", (s) => {
-        if (s.val()) {
-          allTests = s.val();
-          renderTestList();
-          if (window.teacherUnlocked && window.renderTeacherExistingTests) renderTeacherExistingTests();
-        }
-      });
-
-      db.ref(`${FB_ROOT}/eredmenyek`).limitToLast(250).on("value", (s) => {
+      db.ref(`${FB_ROOT}/feladatsorok`).on("value", (s) => { if (s.val()) { allTests = s.val(); renderTestList(); if (window.teacherUnlocked && window.renderTeacherExistingTests) renderTeacherExistingTests(); } });  db.ref(`${FB_ROOT}/eredmenyek`).limitToLast(250).on("value", (s) => {
         const raw = s.val() || {};
         leaderboardData = Object.values(raw).sort((a, b) => {
           const pA = a.points / (a.maxPoints || 50), pB = b.points / (b.maxPoints || 50);
@@ -205,24 +200,9 @@ function updateUserUI() {
 
 // --- NAVIGÁCIÓ & LISTA ---
 function switchTab(tab) {
-  ["home", "quiz", "result", "myresults", "leaderboard", "teacher"].forEach(t => document.getElementById(`view-${t}`).classList.add("hidden"));
-  document.getElementById(`view-${tab}`).classList.remove("hidden");
+  ["home", "quiz", "result", "myresults", "leaderboard", "teacher"].forEach(t => document.getElementById(`view-${t}`).classList.add("hidden")); document.getElementById(`view-${tab}`).classList.remove("hidden");
   document.querySelectorAll(".nav-btn").forEach(b => b.className = "nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100");
-  const active = document.getElementById(`nav-${tab}`);
-  if (active) active.className = "nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700";
-  if (tab === "myresults") renderMyResults();
-}
-
-function getCategoryLabel(c) {
-  return c === "9_evfolyam" ? "9. évfolyam (8. osztályosok)" : (c === "8_osztalyos" ? "8 osztályos gimnázium" : (c === "6_osztalyos" ? "6 osztályos gimnázium" : c));
-}
-
-function renderTestList() {
-  const catF = document.getElementById("filter-category").value;
-  const subF = document.getElementById("filter-subject").value;
-  const grid = document.getElementById("test-cards-grid");
-  const list = Object.values(allTests).filter(t => (catF === "all" || t.category === catF) && (subF === "all" || t.subject === subF));
-  document.getElementById("test-count-badge").textContent = `${list.length} feladatsor`;
+  const active = document.getElementById(`nav-${tab}`); if (active) active.className = "nav-btn px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700"; if (tab === "myresults") renderMyResults(); }  function getCategoryLabel(c) { return c === "9_evfolyam" ? "9. évfolyam (8. osztályosok)" : (c === "8_osztalyos" ? "8 osztályos gimnázium" : (c === "6_osztalyos" ? "6 osztályos gimnázium" : c)); }  function renderTestList() { const catF = document.getElementById("filter-category").value; const subF = document.getElementById("filter-subject").value; const grid = document.getElementById("test-cards-grid"); const list = Object.values(allTests).filter(t => (catF === "all" \vert{}\vert{} t.category === catF) && (subF === "all" \vert{}\vert{} t.subject === subF)); document.getElementById("test-count-badge").textContent = `${list.length} feladatsor`;
 
   if (!list.length) {
     grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-dashed p-8 text-center text-slate-500">Ebben a kategóriában még nincs feladatsor.</div>`;
@@ -242,7 +222,7 @@ function renderTestList() {
           <p class="text-xs text-slate-500 mb-4">${getCategoryLabel(t.category)}</p>
         </div>
         <div class="pt-3 border-t flex items-center justify-between">
-          <span class="text-xs text-slate-600"><strong>${(t.questions || []).length}</strong> feladat • <strong>${t.maxPoints || 50}</strong> pont</span>
+          <span class="text-xs text-slate-600"><strong>${(t.questions \vert{}\vert{} []).length}</strong> feladat • <strong>${t.maxPoints || 50}</strong> pont</span>
           <button onclick="startQuiz('${escapeJs(t.id)}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Indítás →</button>
         </div>
       </div>`;
@@ -258,7 +238,7 @@ function startQuiz(testId) {
 
   currentTest = test; userAnswers = {}; checkedQuestions = {}; questionScores = {}; essayFeedback = {}; quizStartTime = Date.now();
   document.getElementById("quiz-title").textContent = test.title;
-  document.getElementById("quiz-subtitle").textContent = `${getCategoryLabel(test.category)} • ${currentMode === "exam" ? "Verseny mód (45 perc)" : "Gyakorló mód"}`;
+  document.getElementById("quiz-subtitle").textContent = `${getCategoryLabel(test.category)} •${currentMode === "exam" ? "Verseny mód (45 perc)" : "Gyakorló mód"}`;
   document.getElementById("quiz-max-score").textContent = test.maxPoints || 50;
   document.getElementById("quiz-live-score").textContent = "0";
 
@@ -296,126 +276,4 @@ function renderQuizQuestions() {
     const isChk = !!checkedQuestions[q.id];
     const subs = q.subquestions || [];
     const gridCls = subs.length >= 2 ? "grid grid-cols-1 md:grid-cols-2 gap-3" : "space-y-3";
-    const imgHtml = q.image ? `<div class="my-3 bg-slate-50 border rounded-xl p-3 flex flex-col items-center"><img src="${q.image}" onclick="zoomImage('${escapeJs(q.image)}')" class="max-h-56 object-contain cursor-zoom-in" /><span class="text-[11px] text-slate-400 mt-1">🔍 Kattints a nagyításhoz</span></div>` : "";
-
-    let body = "";
-    if (q.isEssay) {
-      const val = userAnswers[q.id] || "";
-      const fb = essayFeedback[q.id];
-      body = `
-        <textarea rows="6" oninput="userAnswers['${q.id}']=this.value" class="w-full p-3 rounded-xl border text-sm" placeholder="Írd ide a fogalmazásodat (10–12 mondat)...">${escapeHtml(val)}</textarea>
-        <div class="mt-2 flex justify-end"><button onclick="evaluateEssayWithAI('${q.id}')" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs">Fogalmazás értékelése</button></div>
-        ${fb ? `<div class="mt-2 p-3 rounded-xl bg-indigo-50 text-xs"><strong>${fb.score}/${q.points} pont:</strong> ${escapeHtml(fb.comment)}</div>` : ""}`;
-    } else {
-      body = `<div class="${gridCls}">` + subs.map(s => {
-        const cur = userAnswers[s.id] || "";
-        const res = isChk ? evaluateSubquestion(s, cur) : null;
-        let bCls = "border-slate-200 bg-slate-50/60", tag = "";
-        if (isChk) {
-          if (res.correct) { bCls = "border-emerald-300 bg-emerald-50"; tag = `<span class="text-xs font-bold text-emerald-700">✔ +${s.points}p</span>`; }
-          else { bCls = "border-rose-300 bg-rose-50"; tag = `<span class="text-xs font-bold text-rose-700">✕ ${escapeHtml(s.type === "choice" ? s.answer : (s.answers?.[0] || ""))}</span>`; }
-        }
-        const ctrl = s.type === "choice"
-          ? `<div class="flex flex-wrap gap-1.5 mt-2">${(s.options || []).map(o => `<button type="button" onclick="userAnswers['${s.id}']='${escapeJs(o)}';renderQuizQuestions()" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${cur === o ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-slate-700"}">${escapeHtml(o)}</button>`).join("")}</div>`
-          : `<input type="text" value="${escapeHtml(cur)}" oninput="userAnswers['${s.id}']=this.value" class="mt-2 w-full px-3 py-1.5 rounded-lg border bg-white text-sm" placeholder="Válasz..." />`;
-        return `<div class="p-3.5 rounded-xl border ${bCls} flex flex-col justify-between"><div class="flex justify-between gap-2"><label class="text-sm font-semibold">${escapeHtml(s.label)}</label>${tag}</div>${ctrl}</div>`;
-      }).join("") + `</div>`;
-    }
-
-    return `
-      <div id="q-card-${q.id}" class="bg-white rounded-2xl border p-5 shadow-sm scroll-mt-28">
-        <div class="flex justify-between mb-2">
-          <div><span class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">${q.number}. feladat</span> <span class="text-xs text-slate-500 ml-1">${escapeHtml(q.topic || "")}</span></div>
-          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-xs font-bold">${q.points} pont</span>
-        </div>
-        <p class="text-sm sm:text-base font-medium whitespace-pre-line mb-3">${escapeHtml(q.prompt)}</p>
-        ${imgHtml}${body}
-        ${(!q.isEssay && currentMode === "practice") ? `<div class="mt-4 pt-3 border-t flex justify-between items-center"><span class="text-xs text-slate-500">${isChk ? `Pont: ${questionScores[q.id] || 0}/${q.points}` : ""}</span><button onclick="checkSingleQuestion('${q.id}')" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">✓ Ellenőrzés</button></div>` : ""}
-        ${(isChk && q.explanation) ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950"><strong>💡 Megoldás:</strong> ${escapeHtml(q.explanation)}</div>` : ""}
-      </div>`;
-  }).join("");
-}
-
-function norm(s) { return String(s || "").trim().toLowerCase().replace(/\s+/g, "").replace(/°/g, ""); }
-function evaluateSubquestion(s, v) {
-  const nv = norm(v);
-  if (!nv) return { correct: false };
-  return s.type === "choice" ? { correct: norm(s.answer) === nv } : { correct: (s.answers || []).map(norm).includes(nv) };
-}
-
-function checkSingleQuestion(qId) {
-  const q = (currentTest.questions || []).find(i => i.id === qId);
-  if (!q) return;
-  let pts = 0; const used = new Set();
-  (q.subquestions || []).forEach(s => {
-    const raw = userAnswers[s.id] || "";
-    if (evaluateSubquestion(s, raw).correct) {
-      if (q.id === "m3") { const n = norm(raw); if (!used.has(n)) { used.add(n); pts += Number(s.points || 0); } }
-      else pts += Number(s.points || 0);
-    }
-  });
-  questionScores[q.id] = Math.min(q.points, Math.round(pts * 10) / 10);
-  checkedQuestions[q.id] = true;
-  document.getElementById("quiz-live-score").textContent = (Math.round(Object.values(questionScores).reduce((a, b) => a + b, 0) * 10) / 10).toString();
-  renderQuizNavPills(); renderQuizQuestions();
-}
-
-function evaluateEssayWithAI(qId) {
-  const q = (currentTest.questions || []).find(i => i.id === qId);
-  const text = (userAnswers[qId] || "").trim();
-  const sents = text ? text.split(/[.!?]+/).filter(s => s.trim().length > 2) : [];
-  if (sents.length < 4) essayFeedback[qId] = { score: 0, comment: "4 mondatnál rövidebb fogalmazásra 0 pont adható." };
-  else {
-    let sc = 4 + (sents.length >= 10 && sents.length <= 14 ? 3 : 1) + (/(előny|mellett)/i.test(text) && /(hátrány|ellen)/i.test(text) ? 2 : 0) + (/(én|nekem|élmény|moziban)/i.test(text) ? 1 : 0);
-    essayFeedback[qId] = { score: Math.min(q.points, sc), comment: `Mondatszám: ${sents.length}. A hivatalos szempontok alapján értékelve.` };
-  }
-  questionScores[qId] = essayFeedback[qId].score; checkedQuestions[qId] = true;
-  document.getElementById("quiz-live-score").textContent = (Math.round(Object.values(questionScores).reduce((a, b) => a + b, 0) * 10) / 10).toString();
-  renderQuizNavPills(); renderQuizQuestions();
-}
-
-async function finishQuiz() {
-  if (timerInterval) clearInterval(timerInterval);
-  (currentTest.questions || []).forEach(q => { if (!checkedQuestions[q.id]) q.isEssay ? evaluateEssayWithAI(q.id) : checkSingleQuestion(q.id); });
-  const tot = Math.round(Object.values(questionScores).reduce((a, b) => a + b, 0) * 10) / 10;
-  const max = currentTest.maxPoints || 50;
-  const dur = Math.max(1, Math.round((Date.now() - quizStartTime) / 1000));
-  document.getElementById("result-subheading").textContent = currentTest.title;
-  document.getElementById("result-points").textContent = `${tot} / ${max}`;
-  document.getElementById("result-percent").textContent = `${Math.round((tot / max) * 100)}%`;
-  document.getElementById("result-time").textContent = `${String(Math.floor(dur / 60)).padStart(2, "0")}:${String(dur % 60).padStart(2, "0")}`;
-
-  document.getElementById("result-topic-bars").innerHTML = (currentTest.questions || []).map(q => {
-    const g = questionScores[q.id] || 0, p = Math.round((g / q.points) * 100);
-    return `<div><div class="flex justify-between text-xs font-semibold mb-1"><span>${q.number}. ${escapeHtml(q.topic)}</span><span>${g}/${q.points}p (${p}%)</span></div><div class="w-full h-2 bg-slate-200 rounded-full"><div class="${p >= 80 ? "bg-emerald-500" : (p >= 50 ? "bg-amber-500" : "bg-rose-500")} h-full rounded-full" style="width:${p}%"></div></div></div>`;
-  }).join("");
-
-  if (firebaseReady && db && currentUser) {
-    try { await db.ref(`${FB_ROOT}/eredmenyek`).push({ studentName: currentUser.nickname, userKey: currentUser.userKey, testId: currentTest.id, testTitle: currentTest.title, category: currentTest.category, subject: currentTest.subject, mode: currentMode, points: tot, maxPoints: max, durationSec: dur, timestamp: Date.now() }); } catch (e) {}
-  }
-  switchTab("result");
-}
-
-function renderMyResults() {
-  const g = document.getElementById("myresults-guest-notice"), c = document.getElementById("myresults-content");
-  if (!currentUser) { g.classList.remove("hidden"); c.classList.add("hidden"); return; }
-  g.classList.add("hidden"); c.classList.remove("hidden");
-  document.getElementById("myresults-name").textContent = currentUser.nickname;
-  const mine = leaderboardData.filter(r => r.userKey === currentUser.userKey || r.studentName === currentUser.nickname).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-  document.getElementById("my-stat-count").textContent = mine.length;
-  document.getElementById("my-stat-avg").textContent = mine.length ? `${Math.round(mine.reduce((s, r) => s + (r.points / (r.maxPoints || 50)) * 100, 0) / mine.length)}%` : "0%";
-  document.getElementById("myresults-tbody").innerHTML = mine.length ? mine.map(r => `<tr><td class="py-3 px-4 text-xs text-slate-500">${new Date(r.timestamp || 0).toLocaleDateString("hu-HU")}</td><td class="py-3 px-4 text-xs font-semibold">${escapeHtml(r.testTitle)}</td><td class="py-3 px-4 text-xs">${r.mode === "exam" ? "⏱ Verseny" : "📝 Gyakorló"}</td><td class="py-3 px-4 font-bold text-indigo-700">${r.points}/${r.maxPoints}</td><td class="py-3 px-4 font-bold text-emerald-700">${Math.round((r.points / (r.maxPoints || 50)) * 100)}%</td><td class="py-3 px-4 font-mono text-xs">${Math.floor((r.durationSec || 0) / 60)}p</td></tr>`).join("") : `<tr><td colspan="6" class="py-6 text-center text-slate-400">Még nincs mentett eredményed.</td></tr>`;
-}
-
-function renderLeaderboard() {
-  const subF = document.getElementById("lb-filter-subject").value, catF = document.getElementById("lb-filter-category").value;
-  const list = leaderboardData.filter(r => (subF === "all" || r.subject === subF) && (catF === "all" || r.category === catF));
-  document.getElementById("leaderboard-tbody").innerHTML = list.length ? list.slice(0, 30).map((r, i) => `<tr><td class="py-3 px-4 font-bold">${i < 3 ? ["🥇", "🥈", "🥉"][i] : `${i + 1}.`}</td><td class="py-3 px-4 font-semibold">${escapeHtml(r.studentName)}</td><td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(r.testTitle)}</td><td class="py-3 px-4 text-xs">${r.mode === "exam" ? "⏱ Verseny" : "📝 Gyakorló"}</td><td class="py-3 px-4 font-extrabold text-indigo-700">${r.points}/${r.maxPoints}</td><td class="py-3 px-4 font-mono text-xs">${Math.floor((r.durationSec || 0) / 60)}p</td><td class="py-3 px-4 text-xs text-slate-400">${new Date(r.timestamp || 0).toLocaleDateString("hu-HU")}</td></tr>`).join("") : `<tr><td colspan="7" class="py-6 text-center text-slate-400">Még nincs rögzített eredmény.</td></tr>`;
-}
-
-function zoomImage(src) {
-  document.getElementById("image-zoom-content").innerHTML = `<img src="${src}" class="max-h-[80vh] object-contain rounded" />`;
-  document.getElementById("image-zoom-modal").classList.remove("hidden");
-}
-function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function escapeJs(s) { return String(s || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'"); }
+    const imgHtml = q.image ? `<div class="my-3 bg-slate-50 border rounded-xl p-3 flex flex-col items-center"><img src="${q.image}" onclick="zoom
