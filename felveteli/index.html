@@ -12,6 +12,7 @@
     }
   </script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
@@ -200,23 +201,30 @@
 
     <!-- 6. ADMIN / TANÁRI MŰHELY -->
     <section id="view-teacher" class="hidden space-y-6">
-      <div id="teacher-lock-box" class="bg-white rounded-2xl border border-slate-200 p-8 max-w-md mx-auto text-center shadow-sm">
-        <div class="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xl mx-auto mb-3">🔐</div>
-        <h2 class="text-lg font-bold text-slate-900">Adminisztrátori belépés</h2>
-        <div class="flex gap-2 mt-4">
-          <input type="password" id="teacher-pin-input" onkeydown="if(event.key==='Enter') unlockTeacher()" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-center font-mono text-base" placeholder="Admin jelszó" />
-          <button onclick="unlockTeacher()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-sm">Belépés</button>
+      <div id="teacher-lock-box" class="bg-white rounded-2xl border border-slate-200 p-8 max-w-md mx-auto text-center shadow-sm space-y-4">
+        <div class="w-12 h-12 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xl mx-auto">🔐</div>
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Adminisztrátori belépés</h2>
+          <p class="text-xs text-slate-500 mt-1">Jelentkezz be a Google-fiókoddal a feladatsorok szerkesztéséhez.</p>
         </div>
+        <button onclick="unlockTeacher()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
+          <span>G</span>
+          <span>Belépés Google-fiókkal</span>
+        </button>
       </div>
 
       <div id="teacher-panel" class="hidden space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
-            <div><h2 class="text-xl font-extrabold text-slate-900">📄 Felvételi PDF feldolgozása</h2></div>
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">📄 Felvételi PDF feldolgozása</h2>
+              <p id="teacher-logged-email" class="text-xs text-emerald-700 font-semibold mt-0.5"></p>
+            </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="downloadBackupJson()" class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">💾 Biztonsági mentés (JSON)</button>
               <label class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold cursor-pointer">📂 Visszaállítás JSON-ból<input type="file" accept="application/json" onchange="restoreBackupJson(event)" class="hidden" /></label>
               <button onclick="seedDefaultTestsToFirebase()" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">🔄 Alapcsomag szinkronizálása</button>
+              <button onclick="lockTeacher()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">🚪 Kilépés</button>
             </div>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
