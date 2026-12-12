@@ -2,13 +2,13 @@ const FB_ROOT = "felveteli_kviz";
 const DATA_SCHEMA_VERSION = "2026_v3_modular";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyC0FT31YL4V6IqVJDM0DXM1zEmBQTw7eVc",
-  authDomain: "multiply-game-ac243.firebaseapp.com",
-  databaseURL: "https://multiply-game-ac243-default-rtdb.europe-west1.firebasedatabase.app",
-  projectId: "multiply-game-ac243",
-  storageBucket: "multiply-game-ac243.firebasestorage.app",
-  messagingSenderId: "552215757128",
-  appId: "1:552215757128:web:a3af6dcc380e65a1f2b37d"
+  apiKey: "AIzaSyDebS_wSITF_xj7hCY1I1TnjsUP1KpXapo",
+  authDomain: "elekfoto-kviz.firebaseapp.com",
+  databaseURL: "https://elekfoto-kviz-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "elekfoto-kviz",
+  storageBucket: "elekfoto-kviz.firebasestorage.app",
+  messagingSenderId: "97893005777",
+  appId: "1:97893005777:web:4aa97cb148c8d4842a48f0"
 };
 
 let db = null;
