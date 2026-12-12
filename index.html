@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interaktív Tananyagok és Felvételi Gyakorló</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Firebase SDK (Ugyanaz a projekt, mint a kvíznél) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-200">
+
+  <!-- ADMIN LEBEGŐ VEZÉRLŐSÁV (CSAK BEJELENTKEZÉS UTÁN LÁTSZIK) -->
+  <div id="admin-toolbar" class="hidden sticky top-0 z-50 bg-slate-900 text-white px-4 py-2.5 shadow-lg border-b border-slate-700">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="font-bold text-emerald-300">ADMIN SZERKESZTŐMÓD AKTÍV</span>
+        <span class="text-slate-400 hidden sm:inline">• Írd át a szövegeket vagy a kártyákat, majd ments!</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="addNewProjectCard()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg font-semibold transition">
+          + Új tananyag kártya
+        </button>
+        <button onclick="savePortalData()" id="save-portal-btn" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-1.5 rounded-lg font-bold transition shadow">
+          💾 Változások mentése
+        </button>
+        <button onclick="logoutAdmin()" class="bg-rose-600/80 hover:bg-rose-600 px-3 py-1.5 rounded-lg font-semibold transition">
+          Kilépés
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FELSŐ NAVIGÁCIÓ -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-20" id="main-header">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-black text-xl shadow-md">
+          🎓
+        </div>
+        <div>
+          <h1 id="site-title" class="font-extrabold text-lg sm:text-xl text-slate-900 leading-tight">
+            Digitális Tanulóműhely
+          </h1>
+          <p id="site-subtitle" class="text-xs text-slate-500">
+            Interaktív vizsgafelkészítő és digitális tananyagok
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <a href="#muhely" class="hidden sm:inline-block text-sm font-semibold text-slate-600 hover:text-indigo-600 transition">
+          További projektek
+        </a>
+        <a href="./felveteli/" class="bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition shadow-sm flex items-center gap-1.5">
+          <span>Felvételi Kvíz</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- FŐ TARTALOM -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 space-y-14">
+
+    <!-- HERO / KIEMELT LANDING SZEKCIÓ (FELVÉTELI KVÍZMESTER) -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-blue-700 to-violet-800 text-white shadow-xl">
+      <!-- Dekoratív háttérkörök -->
+      <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-indigo-400/20 blur-2xl pointer-events-none"></div>
+
+      <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 sm:p-10 lg:p-12 items-center">
+        <!-- Bal oldali szövegdoboz -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/20 text-indigo-100 text-xs font-bold px-3.5 py-1.5 rounded-full">
+            <span>✨ Kiemelt vizsgafelkészítő</span>
+            <span>•</span>
+            <span>4., 6. és 8. évfolyam</span>
+          </div>
+
+          <h2 id="hero-title" class="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight leading-tight">
+            Felvételi KvízMester
+          </h2>
+
+          <p id="hero-desc" class="text-indigo-100 text-base sm:text-lg leading-relaxed max-w-2xl">
+            Gyakorolj valós vizsgakörülmények között a középiskolai központi írásbelire! Magyar nyelvi és matematikai feladatsorok 45 perces időmérővel, azonnali automatikus javítással és részletes megoldókulccsal – teljesen ingyenesen, regisztráció nélkül.
+          </p>
+
+          <div class="pt-2 flex flex-wrap items-center gap-4">
+            <a id="hero-btn-link" href="./felveteli/" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-base px-7 py-4 rounded-2xl transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 inline-flex items-center gap-2">
+              <span>🚀</span>
+              <span id="hero-btn-text">Felvételi gyakorlás indítása</span>
+            </a>
+            <div class="text-xs text-indigo-200 space-y-0.5">
+              <div>✓ Magyar nyelv & Matematika</div>
+              <div>✓ Azonnali pontszámítás</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Jobb oldali illusztratív vizuális kártya -->
+        <div class="lg:col-span-5">
+          <div class="bg-white/10 backdrop-blur-md border border-white/20 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-white/15 pb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-full bg-rose-400"></span>
+                <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+              </div>
+              <span class="text-xs font-mono text-indigo-200 bg-white/10 px-2.5 py-0.5 rounded">⏱ 45:00 vizsgaidő</span>
+            </div>
+
+            <!-- SVG Oktatási illusztráció + minta kártya -->
+            <div class="bg-white rounded-xl p-4 text-slate-800 shadow-inner space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md">Központi Írásbeli</span>
+                <span class="text-xs font-bold text-emerald-600">50 / 50 pont</span>
+              </div>
+              <div class="font-bold text-sm text-slate-900">Interaktív feladatsorok egy helyen</div>
+              <div class="space-y-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-medium flex justify-between">
+                  <span>✓ Szövegértés és nyelvi feladatok</span>
+                  <span>Kész</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-medium flex justify-between">
+                  <span>✓ Logikai és geometriai példák</span>
+                  <span>Kész</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PEDAGÓGIAI ÚTMUTATÓ (HASZNOS TARTALOM DIÁKOKNAK ÉS ADSENSE-HEZ) -->
+    <section class="space-y-6">
+      <div class="text-center max-w-2xl mx-auto space-y-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Felkészülési kisokos</span>
+        <h3 id="guide-title" class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          Hogyan hozd ki a legtöbbet a gyakorlásból?
+        </h3>
+        <p id="guide-subtitle" class="text-sm text-slate-500">
+          A központi írásbeli vizsgán nemcsak a tudás, hanem a jó időbeosztás és a feladattípusok rutinja is számít.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+          <div class="w-12 h-12 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl">⏱️</div>
+          <h4 id="tip1-title" class="font-bold text-lg text-slate-900">45 perces éles időkeret</h4>
+          <p id="tip1-desc" class="text-sm text-slate-600 leading-relaxed">
+            Mindkét vizsgatárgyra pontosan 45 perc jut. Érdemes úgy gyakorolni, hogy ne állítsd meg a stoppert, így megszokod a tempót és nem maradsz le a végén lévő feladatokról.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+          <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl">🎯</div>
+          <h4 id="tip2-title" class="font-bold text-lg text-slate-900">Részpontszámok és kulcs</h4>
+          <p id="tip2-desc" class="text-sm text-slate-600 leading-relaxed">
+            A javítókulcs lépésről lépésre mutatja a helyes megoldást. Hibás válasz esetén mindig nézd meg az indoklást, mert a típusfeladatok logikája évről évre visszatér.
+          </p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+          <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl">📚</div>
+          <h4 id="tip3-title" class="font-bold text-lg text-slate-900">Rendszeres ismétlés</h4>
+          <p id="tip3-desc" class="text-sm text-slate-600 leading-relaxed">
+            Heti 2–3 feladatsor megoldásával magabiztos rutin szerezhető a helyesírási, szövegértési, szöveges matematikai és geometriai példákban egyaránt.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MÁSODIK SZEKCIÓ: IDEBARKÁCSOLT / FEJLESZTÉS ALATT ÁLLÓ TANANYAGOK -->
+    <section id="muhely" class="bg-slate-100/80 rounded-3xl p-6 sm:p-8 border border-slate-200/80 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 pb-5">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full">
+            <span>🛠️ Digitális kísérleti műhely</span>
+          </div>
+          <h3 id="workshop-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 pt-1">
+            További iskolai segédletek és mini-projektek
+          </h3>
+          <p id="workshop-desc" class="text-sm text-slate-600">
+            Órai használatra készülő interaktív anyagok, országismereti kvízek és osztályközösségi oldalak.
+          </p>
+        </div>
+      </div>
+
+      <!-- KÁRTYÁK KONTÉNERE (DINAMIKUSAN BETÖLTVE ÉS SZERKESZTHETŐ) -->
+      <div id="projects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-5">
+        <!-- Ide rendereli a JavaScript a kártyákat -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- DISZKRÉT LÁBLÉC ÉS ADSENSE HELY ("PINCE") -->
+  <footer class="max-w-6xl w-full mx-auto px-4 sm:px-6 pb-8 mt-6">
+    <div class="border-t border-slate-200 pt-6 flex flex-col items-center gap-4 text-center">
+      <!-- Ide illeszthető be majd a Google AdSense <ins class="adsbygoogle"> kód -->
+      <div id="adsense-portal-bottom" class="w-full max-w-3xl min-h-[90px] rounded-2xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
+        Hirdetési felület helye (AdSense jóváhagyás után aktiválható)
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500">
+        <span>© 2026 Digitális Tanulóműhely • Ingyenes oktatási segédlet</span>
+        <span>•</span>
+        <button onclick="document.getElementById('privacy-modal').classList.remove('hidden')" class="underline hover:text-slate-800">
+          Adatvédelmi és süti (cookie) tájékoztató
+        </button>
+        <span>•</span>
+        <button onclick="openAdminLogin()" class="text-slate-400 hover:text-indigo-600 transition inline-flex items-center gap-1" title="Adminisztrátori belépés">
+          <span>🔒</span>
+          <span>Admin</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ADATVÉDELMI TÁJÉKOZTATÓ ABLAK -->
+  <div id="privacy-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl text-left">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h4 class="font-bold text-slate-900">Adatvédelmi és Cookie tájékoztató</h4>
+        <button onclick="document.getElementById('privacy-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+      </div>
+      <div class="text-xs text-slate-600 space-y-2.5 leading-relaxed">
+        <p><strong>1. Szolgáltatás jellege:</strong> Az oldal ingyenesen hozzáférhető oktatási és vizsgafelkészítő gyakorlófelület. Regisztráció nem szükséges a használatához.</p>
+        <p><strong>2. Sütik (Cookie-k) és hirdetések:</strong> Az oldal harmadik féltől származó hirdetési szolgáltatót (Google AdSense) vehet igénybe. A Google sütik segítségével jeleníthet meg hirdetéseket a felhasználó korábbi látogatásai alapján. A személyre szabott hirdetések a Google Hirdetésbeállítások oldalán kikapcsolhatók.</p>
+        <p><strong>3. Adatkezelés:</strong> A gyakorlás során megadott válaszok kizárólag a felhasználó böngészőjében kerülnek kiértékelésre, személyes azonosító adatokat az üzemeltető nem gyűjt és nem értékesít.</p>
+      </div>
+      <div class="text-right pt-2">
+        <button onclick="document.getElementById('privacy-modal').classList.add('hidden')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl">
+          Rendben
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADMIN BELÉPŐ ABLAK (FIREBASE AUTH - NINCS JELSZÓ A KÓDBAN!) -->
+  <div id="admin-login-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <form onsubmit="handleAdminLogin(event)" class="bg-white rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b pb-3">
+        <h4 class="font-bold text-slate-900 flex items-center gap-2">
+          <span>🔐</span> Adminisztrátori belépés
+        </h4>
+        <button type="button" onclick="document.getElementById('admin-login-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <p class="text-xs text-slate-500">
+        A hitelesítés a Firebase szerveren történik, így a forráskódban nem tárolódik jelszó.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Admin e-mail cím</label>
+          <input type="email" id="admin-email" required placeholder="admin@elekfoto.com" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Jelszó</label>
+          <input type="password" id="admin-pass" required placeholder="••••••••" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+        </div>
+      </div>
+      <p id="admin-login-error" class="hidden text-xs text-rose-600 font-semibold"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="document.getElementById('admin-login-modal').classList.add('hidden')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl">
+          Mégse
+        </button>
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow">
+          Belépés
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <script>
+    // 1. FIREBASE KONFIGURÁCIÓ (Ugyanaz a projekt, mint a felvételi kvíznél)
+    const firebaseConfig = {
+      databaseURL: "https://multiply-game-ac243-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "multiply-game-ac243"
+      // Megjegyzés: ha az Auth-hoz API kulcsot kér a böngésző, másold be ide az app.js-ből az apiKey és authDomain sorokat is!
+    };
+
+    // Ha az app.js-ben már megvan a teljes firebaseConfig (apiKey-jel együtt), érdemes azt bemásolni ide a két sor helyére!
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+    const auth = firebase.auth();
+
+    // 2. ALAPÉRTELMEZETT TARTALOM (HA MÉG NINCS MENTÉS A FIREBASE-BEN)
+    const defaultPortalData = {
+      texts: {
+        "site-title": "Digitális Tanulóműhely",
+        "site-subtitle": "Interaktív vizsgafelkészítő és digitális tananyagok",
+        "hero-title": "Felvételi KvízMester",
+        "hero-desc": "Gyakorolj valós vizsgakörülmények között a középiskolai központi írásbelire! Magyar nyelvi és matematikai feladatsorok 45 perces időmérővel, azonnali automatikus javítással és részletes megoldókulccsal – teljesen ingyenesen, regisztráció nélkül.",
+        "hero-btn-text": "Felvételi gyakorlás indítása",
+        "guide-title": "Hogyan hozd ki a legtöbbet a gyakorlásból?",
+        "guide-subtitle": "A központi írásbeli vizsgán nemcsak a tudás, hanem a jó időbeosztás és a feladattípusok rutinja is számít.",
+        "tip1-title": "45 perces éles időkeret",
+        "tip1-desc": "Mindkét vizsgatárgyra pontosan 45 perc jut. Érdemes úgy gyakorolni, hogy ne állítsd meg a stoppert, így megszokod a tempót és nem maradsz le a végén lévő feladatokról.",
+        "tip2-title": "Részpontszámok és kulcs",
+        "tip2-desc": "A javítókulcs lépésről lépésre mutatja a helyes megoldást. Hibás válasz esetén mindig nézd meg az indoklást, mert a típusfeladatok logikája évről évre visszatér.",
+        "tip3-title": "Rendszeres ismétlés",
+        "tip3-desc": "Heti 2–3 feladatsor megoldásával magabiztos rutin szerezhető a helyesírási, szövegértési, szöveges matematikai és geometriai példákban egyaránt.",
+        "workshop-title": "További iskolai segédletek és mini-projektek",
+        "workshop-desc": "Órai használatra készülő interaktív anyagok, országismereti kvízek és osztályközösségi oldalak."
+      },
+      projects: [
+        {
+          icon: "🇸🇰",
+          category: "Nyelv és országismeret",
+          title: "Bratislava (Pozsony) – Interaktív feladatok",
+          desc: "Városismereti és nyelvi gyakorló oldal tanórai feldolgozáshoz.",
+          url: "./bratislava.html",
+          underDev: true
+        },
+        {
+          icon: "🇩🇪",
+          category: "Német országismeret",
+          title: "München – Interaktív tananyag",
+          desc: "Bajorország fővárosát bemutató interaktív feladatsor és szókincsfejlesztő.",
+          url: "./muenchen.html",
+          underDev: true
+        },
+        {
+          icon: "🏙️",
+          category: "Társadalom és környezet",
+          title: "A modern város",
+          desc: "Városföldrajzi és életmódbeli összefoglaló interaktív kérdésekkel.",
+          url: "./modern-varos.html",
+          underDev: true
+        },
+        {
+          icon: "🎒",
+          category: "Osztályközösség",
+          title: "7.a visszatekintés",
+          desc: "Interaktív tanévi összefoglaló és visszatekintő az osztály számára.",
+          url: "./7a-visszatekintes.html",
+          underDev: true
+        }
+      ]
+    };
+
+    let currentData = JSON.parse(JSON.stringify(defaultPortalData));
+    let isAdmin = false;
+
+    // 3. ADATOK BETÖLTÉSE A FIREBASE-BŐL
+    db.ref("iskola_portal").on("value", (snapshot) => {
+      const val = snapshot.val();
+      if (val) {
+        if (val.texts) currentData.texts = { ...defaultPortalData.texts, ...val.texts };
+        if (Array.isArray(val.projects)) currentData.projects = val.projects;
+      }
+      renderPortal();
+    });
+
+    // 4. OLDAL MEGJELENÍTÉSE
+    function renderPortal() {
+      // Szöveges elemek frissítése
+      Object.entries(currentData.texts).forEach(([id, text]) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = text;
+          el.contentEditable = isAdmin ? "true" : "false";
+          if (isAdmin) {
+            el.classList.add("outline-dashed", "outline-1", "outline-amber-400/70", "rounded", "px-1");
+          } else {
+            el.classList.remove("outline-dashed", "outline-1", "outline-amber-400/70", "rounded", "px-1");
+          }
+        }
+      });
+
+      // Kártyák kirajzolása a műhely szekcióba
+      const grid = document.getElementById("projects-grid");
+      grid.innerHTML = "";
+
+      currentData.projects.forEach((proj, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-white rounded-2xl p-5 border border-slate-200 hover:border-indigo-300 hover:shadow-md transition flex flex-col justify-between gap-4 relative";
+
+        if (!isAdmin) {
+          // Normál látogatói nézet
+          card.innerHTML = `
+            <a href="${proj.url}" class="block space-y-2.5 group">
+              <div class="flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600">
+                  <span class="text-base">${proj.icon || "📘"}</span>
+                  <span>${proj.category}</span>
+                </span>
+                ${proj.underDev ? `<span class="text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200 px-2.5 py-0.5 rounded-full">🚧 Fejlesztés alatt</span>` : `<span class="text-[11px] font-bold bg-emerald-100 text-emerald-700 px-2.5 py-0.5 rounded-full">✓ Elérhető</span>`}
+              </div>
+              <h4 class="font-bold text-base text-slate-900 group-hover:text-indigo-600 transition">${proj.title}</h4>
+              <p class="text-xs text-slate-500 leading-relaxed">${proj.desc}</p>
+            </a>
+          `;
+        } else {
+          // Admin szerkesztő nézet minden kártyához
+          card.innerHTML = `
+            <div class="space-y-2.5 text-xs">
+              <div class="flex items-center justify-between gap-2 border-b pb-2">
+                <span class="font-bold text-slate-500">#${idx + 1} kártya szerkesztése</span>
+                <button onclick="deleteProjectCard(${idx})" class="text-rose-600 hover:underline font-bold">🗑️ Törlés</button>
+              </div>
+              <div class="grid grid-cols-4 gap-2">
+                <input type="text" value="${proj.icon || '📘'}" onchange="updateProjectField(${idx}, 'icon', this.value)" class="border rounded-lg px-2 py-1 text-center" title="Ikon">
+                <input type="text" value="${proj.category}" onchange="updateProjectField(${idx}, 'category', this.value)" class="col-span-3 border rounded-lg px-2.5 py-1" placeholder="Kategória">
+              </div>
+              <input type="text" value="${proj.title}" onchange="updateProjectField(${idx}, 'title', this.value)" class="w-full border rounded-lg px-2.5 py-1.5 font-bold" placeholder="Cím">
+              <textarea rows="2" onchange="updateProjectField(${idx}, 'desc', this.value)" class="w-full border rounded-lg px-2.5 py-1.5" placeholder="Rövid leírás">${proj.desc}</textarea>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <input type="text" value="${proj.url}" onchange="updateProjectField(${idx}, 'url', this.value)" class="flex-1 border rounded-lg px-2.5 py-1 font-mono text-[11px]" placeholder="./fajl.html">
+                <label class="inline-flex items-center gap-1.5 font-semibold text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 cursor-pointer">
+                  <input type="checkbox" ${proj.underDev ? "checked" : ""} onchange="updateProjectField(${idx}, 'underDev', this.checked)">
+                  <span>Fejlesztés alatt</span>
+                </label>
+              </div>
+            </div>
+          `;
+        }
+        grid.appendChild(card);
+      });
+    }
+
+    // 5. ADMIN MŰVELETEK
+    function openAdminLogin() {
+      if (isAdmin) return;
+      document.getElementById("admin-login-error").classList.add("hidden");
+      document.getElementById("admin-login-modal").classList.remove("hidden");
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById("admin-email").value.trim();
+      const pass = document.getElementById("admin-pass").value;
+      const errEl = document.getElementById("admin-login-error");
+
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+        document.getElementById("admin-login-modal").classList.add("hidden");
+      } catch (err) {
+        errEl.textContent = "Sikertelen belépés: " + err.message;
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    function logoutAdmin() {
+      auth.signOut();
+    }
+
+    auth.onAuthStateChanged((user) => {
+      isAdmin = !!user;
+      document.getElementById("admin-toolbar").classList.toggle("hidden", !isAdmin);
+      document.getElementById("main-header").classList.toggle("top-0", !isAdmin);
+      document.getElementById("main-header").classList.toggle("top-11", isAdmin);
+      renderPortal();
+    });
+
+    function updateProjectField(idx, field, value) {
+      currentData.projects[idx][field] = value;
+    }
+
+    function addNewProjectCard() {
+      currentData.projects.push({
+        icon: "🆕",
+        category: "Új kategória",
+        title: "Új tananyag címe",
+        desc: "Rövid leírás az új interaktív anyagról.",
+        url: "./uj-anyag.html",
+        underDev: true
+      });
+      renderPortal();
+    }
+
+    function deleteProjectCard(idx) {
+      if (confirm("Biztosan törlöd ezt a kártyát?")) {
+        currentData.projects.splice(idx, 1);
+        renderPortal();
+      }
+    }
+
+    async function savePortalData() {
+      if (!isAdmin) return;
+      const btn = document.getElementById("save-portal-btn");
+      btn.textContent = "Mentés...";
+
+      // Kiolvassuk az élőben átírt szövegeket
+      Object.keys(currentData.texts).forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) currentData.texts[id] = el.textContent.trim();
+      });
+
+      try {
+        await db.ref("iskola_portal").set(currentData);
+        btn.textContent = "✅ Elmentve!";
+        setTimeout(() => { btn.textContent = "💾 Változások mentése"; }, 2000);
+      } catch (err) {
+        alert("Hiba a mentéskor (ellenőrizd a Firebase szabályokat): " + err.message);
+        btn.textContent = "💾 Változások mentése";
+      }
+    }
+  </script>
+</body>
+</html>
