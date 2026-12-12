@@ -50,14 +50,22 @@ function downloadBackupJson() {
 }
 
 async function restoreBackupJson(ev) {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0];
+  if (!f) return;
   try {
     const parsed = JSON.parse(await f.text());
     if (!confirm(`Visszaállítasz ${Object.keys(parsed).length} feladatsort?`)) return;
-    if (firebaseReady && db) await db.ref(`${FB_ROOT}/feladatsorok`).update(parsed);
-    else { allTests = { ...allTests, ...parsed }; renderTestList(); renderTeacherExistingTests(); }
+    if (firebaseReady && db) {
+      await db.ref(`${FB_ROOT}/feladatsorok`).update(parsed);
+    } else {
+      allTests = { ...allTests, ...parsed };
+      renderTestList();
+      renderTeacherExistingTests();
+    }
     alert("Sikeres visszaállítás!");
-  } catch (e) { alert("Hibás JSON fájl!"); }
+  } catch (e) {
+    alert("Hibás JSON fájl!");
+  }
 }
 
 async function seedDefaultTestsToFirebase() {
@@ -78,16 +86,25 @@ window.renderTeacherExistingTests = function () {
     </div>`).join("");
 };
 
-function editExistingTest(id) { draftTest = JSON.parse(JSON.stringify(allTests[id])); renderDraftEditor(); }
+function editExistingTest(id) {
+  draftTest = JSON.parse(JSON.stringify(allTests[id]));
+  renderDraftEditor();
+}
 
 async function deleteTestFromFirebase(id) {
   if (!confirm("Biztosan törlöd?")) return;
-  if (firebaseReady && db) await db.ref(`${FB_ROOT}/feladatsorok/${id}`).remove();
-  else { delete allTests[id]; renderTestList(); renderTeacherExistingTests(); }
+  if (firebaseReady && db) {
+    await db.ref(`${FB_ROOT}/feladatsorok/${id}`).remove();
+  } else {
+    delete allTests[id];
+    renderTestList();
+    renderTeacherExistingTests();
+  }
 }
 
 async function handlePdfSelect(ev, kind) {
-  const f = ev.target.files[0]; if (!f) return;
+  const f = ev.target.files[0];
+  if (!f) return;
   if (kind === "worksheet") {
     uploadedWorksheetFile = f;
     if (window.pdfjsLib) {
@@ -108,21 +125,31 @@ async function processUploadedPdfs() {
     const c = await (await doc.getPage(i)).getTextContent();
     pages.push(`[OLDAL:${i}]` + c.items.map(it => it.str).join(" "));
   }
-  const blocks = pages.join("\n").split(/(?=\b(?:10|[1-9])\.\s+[A-ZÁÉÍÓÖŐÚÜŰ])/g).filter(b => b.trim().length > 25);
+  const blocks = pages.join("\n").split(/(?=\b(?:10|[1-9])\.\s+[A-Z\u00c1\u00c9\u00cd\u00d3\u00d6\u0150\u00da\u00dc\u0170])/g).filter(b => b.trim().length > 25);
   const qs = blocks.slice(0, 10).map((b, idx) => {
     const pm = b.match(/\[OLDAL:(\d+)\]/);
     const clean = b.replace(/\[OLDAL:\d+\]/g, "").trim();
     return {
-      id: `imp_${idx + 1}`, number: idx + 1, topic: "Feladat", prompt: clean.slice(0, 650), points: 5,
+      id: `imp_${idx + 1}`,
+      number: idx + 1,
+      topic: "Feladat",
+      prompt: clean.slice(0, 650),
+      points: 5,
       needsImage: /(ábrán|ábra|térkép|diagram|grafikon|koordináta|rajz)/i.test(clean),
-      sourcePage: pm ? parseInt(pm[1], 10) : 2, image: null,
+      sourcePage: pm ? parseInt(pm[1], 10) : 2,
+      image: null,
       subquestions: [{ id: `imp_s_${idx + 1}`, label: "Megoldás:", type: "text", answers: [""], points: 5 }]
     };
   });
   draftTest = {
-    id: `custom_${Date.now()}`, title: uploadedWorksheetFile.name.replace(/\.pdf$/i, ""),
-    category: document.getElementById("import-category").value, subject: document.getElementById("import-subject").value,
-    year: new Date().getFullYear() + ".", maxPoints: 50, durationMinutes: 45, questions: qs
+    id: `custom_${Date.now()}`,
+    title: uploadedWorksheetFile.name.replace(/\.pdf$/i, ""),
+    category: document.getElementById("import-category").value,
+    subject: document.getElementById("import-subject").value,
+    year: new Date().getFullYear() + ".",
+    maxPoints: 50,
+    durationMinutes: 45,
+    questions: qs
   };
   statusEl.textContent = "✔ Kész!";
   renderDraftEditor();
@@ -150,8 +177,14 @@ function renderDraftEditor() {
 
 async function publishDraftToFirebase() {
   draftTest.title = document.getElementById("draft-title-input").value.trim() || draftTest.title;
-  if (firebaseReady && db) { await db.ref(`${FB_ROOT}/feladatsorok/${draftTest.id}`).set(draftTest); alert("Mentve a Firebase-be!"); }
-  else { allTests[draftTest.id] = draftTest; renderTestList(); alert("Elmentve helyben!"); }
+  if (firebaseReady && db) {
+    await db.ref(`${FB_ROOT}/feladatsorok/${draftTest.id}`).set(draftTest);
+    alert("Mentve a Firebase-be!");
+  } else {
+    allTests[draftTest.id] = draftTest;
+    renderTestList();
+    alert("Elmentve helyben!");
+  }
   document.getElementById("draft-editor-box").classList.add("hidden");
 }
 
@@ -163,11 +196,19 @@ async function openPdfCropperModal(qIdx, pageNum) {
   document.getElementById("pdf-cropper-modal").classList.remove("hidden");
   await renderPdfPage(pdfCurrentPage);
 }
-function closePdfCropperModal() { document.getElementById("pdf-cropper-modal").classList.add("hidden"); }
+
+function closePdfCropperModal() {
+  document.getElementById("pdf-cropper-modal").classList.add("hidden");
+}
+
 async function changePdfPage(d) {
   const n = pdfCurrentPage + d;
-  if (pdfDocProxy && n >= 1 && n <= pdfDocProxy.numPages) { pdfCurrentPage = n; await renderPdfPage(n); }
+  if (pdfDocProxy && n >= 1 && n <= pdfDocProxy.numPages) {
+    pdfCurrentPage = n;
+    await renderPdfPage(n);
+  }
 }
+
 async function renderPdfPage(n) {
   document.getElementById("cropper-page-num").textContent = n;
   document.getElementById("crop-selection-box").classList.add("hidden");
@@ -176,12 +217,78 @@ async function renderPdfPage(n) {
   const page = await pdfDocProxy.getPage(n);
   const vp = page.getViewport({ scale: 1.5 });
   const c = document.getElementById("pdf-render-canvas");
-  c.width = vp.width; c.height = vp.height;
+  c.width = vp.width;
+  c.height = vp.height;
   await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
 }
 
 (function () {
-  const w = document.getElementById("pdf-canvas-wrapper"), box = document.getElementById("crop-selection-box");
+  const w = document.getElementById("pdf-canvas-wrapper");
+  const box = document.getElementById("crop-selection-box");
   if (!w) return;
   w.addEventListener("mousedown", e => {
-    const r
+    const r = w.getBoundingClientRect();
+    cropState = { isDragging: true, startX: e.clientX - r.left, startY: e.clientY - r.top, rect: null };
+    box.style.left = cropState.startX + "px";
+    box.style.top = cropState.startY + "px";
+    box.style.width = "0px";
+    box.style.height = "0px";
+    box.classList.remove("hidden");
+  });
+  window.addEventListener("mousemove", e => {
+    if (!cropState.isDragging) return;
+    const r = w.getBoundingClientRect();
+    const cx = Math.max(0, Math.min(e.clientX - r.left, r.width));
+    const cy = Math.max(0, Math.min(e.clientY - r.top, r.height));
+    cropState.rect = {
+      x: Math.min(cropState.startX, cx),
+      y: Math.min(cropState.startY, cy),
+      w: Math.abs(cx - cropState.startX),
+      h: Math.abs(cy - cropState.startY)
+    };
+    box.style.left = cropState.rect.x + "px";
+    box.style.top = cropState.rect.y + "px";
+    box.style.width = cropState.rect.w + "px";
+    box.style.height = cropState.rect.h + "px";
+  });
+  window.addEventListener("mouseup", () => {
+    if (!cropState.isDragging) return;
+    cropState.isDragging = false;
+    if (cropState.rect && cropState.rect.w > 15 && cropState.rect.h > 15) {
+      document.getElementById("btn-apply-crop").disabled = false;
+      document.getElementById("crop-dimensions-label").textContent = `Kijelölve: ${Math.round(cropState.rect.w)} × ${Math.round(cropState.rect.h)} px`;
+    }
+  });
+})();
+
+function applyCroppedImage() {
+  if (!cropState.rect || pdfTargetQuestionIndex === null || !draftTest) return;
+  const src = document.getElementById("pdf-render-canvas");
+  const rect = cropState.rect;
+  const sc = Math.min(1, 680 / rect.w);
+  const out = document.createElement("canvas");
+  out.width = Math.round(rect.w * sc);
+  out.height = Math.round(rect.h * sc);
+  out.getContext("2d").drawImage(src, rect.x, rect.y, rect.w, rect.h, 0, 0, out.width, out.height);
+  draftTest.questions[pdfTargetQuestionIndex].image = out.toDataURL("image/webp", 0.82);
+  draftTest.questions[pdfTargetQuestionIndex].needsImage = false;
+  closePdfCropperModal();
+  renderDraftEditor();
+}
+
+window.addEventListener("paste", e => {
+  if (!window.teacherUnlocked || !draftTest || pdfTargetQuestionIndex === null) return;
+  const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+  for (const item of items) {
+    if (item.type.includes("image")) {
+      const r = new FileReader();
+      r.onload = ev => {
+        draftTest.questions[pdfTargetQuestionIndex].image = ev.target.result;
+        draftTest.questions[pdfTargetQuestionIndex].needsImage = false;
+        closePdfCropperModal();
+        renderDraftEditor();
+      };
+      r.readAsDataURL(item.getAsFile());
+    }
+  }
+});
