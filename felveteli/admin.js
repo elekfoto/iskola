@@ -123,7 +123,6 @@ async function processUploadedPdfs() {
   const doc = await pdfjsLib.getDocument({ data: await uploadedWorksheetFile.arrayBuffer() }).promise;
   let txt = "";
   let detectedTitle = "";
-  // Az 1. oldal (címlap) kihagyása, a beolvasás a 2. oldaltól indul
   const startPage = doc.numPages > 1 ? 2 : 1;
   for (let i = startPage; i <= doc.numPages; i++) {
     const c = await (await doc.getPage(i)).getTextContent();
@@ -140,20 +139,50 @@ async function processUploadedPdfs() {
     txt = txt.slice(firstTaskPos);
   }
   const blocks = txt.split(/(?=(?:^|\s)(?:10|[1-9])\.\s+[A-Z\u00c1\u00c9\u00cd\u00d3\u00d6\u0150\u00da\u00dc\u0170„"])/g).filter(b => b.trim().length > 25);
+
+  // Javítási-értékelési útmutató beolvasása, ha ki van választva
+  const keyMap = {};
+  if (uploadedKeyFile) {
+    const kDoc = await pdfjsLib.getDocument({ data: await uploadedKeyFile.arrayBuffer() }).promise;
+    let kTxt = "";
+    const kStart = kDoc.numPages > 1 ? 2 : 1;
+    for (let i = kStart; i <= kDoc.numPages; i++) {
+      const kc = await (await kDoc.getPage(i)).getTextContent();
+      let kp = kc.items.map(x => x.str).join(" ");
+      kp = kp.replace(/\d+\.\s*évfolyam\s*[—–-]\s*[A-Za-z0-9]+\s*javítási[^\n/]*\/\s*\d+/gi, " ");
+      kTxt += " " + kp;
+    }
+    const kFirst = kTxt.search(/(?:^|\s)1\.\s+(?:feladat|[A-Z\u00c1\u00c9\u00cd\u00d3\u00d6\u0150\u00da\u00dc\u0170„"])/i);
+    if (kFirst !== -1) kTxt = kTxt.slice(kFirst);
+    const kBlocks = kTxt.split(/(?=(?:^|\s)(?:10|[1-9])\.\s+(?:feladat|[A-Z\u00c1\u00c9\u00cd\u00d3\u00d6\u0150\u00da\u00dc\u0170„"]))/gi);
+    for (const kb of kBlocks) {
+      const m = kb.trim().match(/^(10|[1-9])\.\s+([\s\S]+)/);
+      if (m) {
+        const qNum = parseInt(m[1], 10);
+        const body = m[2].replace(/\s+/g, " ").trim();
+        if (!keyMap[qNum]) {
+          keyMap[qNum] = body.slice(0, 450);
+        }
+      }
+    }
+  }
+
   const qs = blocks.slice(0, 10).map((b, idx) => {
     const pm = b.match(/\[OLDAL:(\d+)\]/);
+    const qNum = idx + 1;
     const clean = b.replace(/\[OLDAL:\d+\]/g, "").replace(/^(?:10|[1-9])\.\s+/, "").trim().slice(0, 600);
+    const keyInfo = keyMap[qNum] || "";
     return {
-      id: `imp_${idx + 1}`,
-      number: idx + 1,
-      topic: `${idx + 1}. feladat`,
+      id: `imp_${qNum}`,
+      number: qNum,
+      topic: `${qNum}. feladat`,
       prompt: clean,
       points: 5,
-      explanation: "",
+      explanation: keyInfo,
       needsImage: /(ábrán|ábra|térkép|diagram|grafikon|koordináta|rajz)/i.test(clean),
       sourcePage: pm ? parseInt(pm[1], 10) : startPage,
       image: null,
-      subquestions: [{ id: `imp_s_${idx + 1}`, label: "Megoldás:", type: "text", answers: [""], points: 5 }]
+      subquestions: [{ id: `imp_s_${qNum}`, label: "Megoldás:", type: "text", answers: keyInfo ? [keyInfo] : [""], points: 5 }]
     };
   });
   draftTest = {
@@ -166,7 +195,7 @@ async function processUploadedPdfs() {
     durationMinutes: 45,
     questions: qs
   };
-  document.getElementById("pdf-process-status").textContent = `✔ Kész (${qs.length} feladat)`;
+  document.getElementById("pdf-process-status").textContent = `✔ Kész (${qs.length} feladat${uploadedKeyFile ? " + útmutató" : ""})`;
   renderDraftEditor();
 }
 
