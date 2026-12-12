@@ -6,13 +6,40 @@ let pdfTargetQuestionIndex = null;
 let draftTest = null;
 let cropState = { isDragging: false, startX: 0, startY: 0, rect: null };
 
-function unlockTeacher() {
-  if (document.getElementById("teacher-pin-input").value.trim() === ADMIN_PASSWORD) {
-    window.teacherUnlocked = true;
-    document.getElementById("teacher-lock-box").classList.add("hidden");
-    document.getElementById("teacher-panel").classList.remove("hidden");
-    renderTeacherExistingTests();
-  } else alert("Hibás admin jelszó!");
+async function unlockTeacher() {
+  if (!auth) {
+    alert("A Firebase Authentication nincs betöltve!");
+    return;
+  }
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    await auth.signInWithPopup(provider);
+  } catch (err) {
+    alert("Sikertelen Google belépés: " + err.message);
+  }
+}
+
+function lockTeacher() {
+  if (auth) auth.signOut();
+}
+
+if (auth) {
+  auth.onAuthStateChanged((user) => {
+    window.teacherUnlocked = !!user;
+    const lockBox = document.getElementById("teacher-lock-box");
+    const panel = document.getElementById("teacher-panel");
+    const emailEl = document.getElementById("teacher-logged-email");
+    if (lockBox && panel) {
+      lockBox.classList.toggle("hidden", !!user);
+      panel.classList.toggle("hidden", !user);
+    }
+    if (emailEl) {
+      emailEl.textContent = user ? `Bejelentkezve: ${user.email}` : "";
+    }
+    if (user && typeof renderTeacherExistingTests === "function") {
+      renderTeacherExistingTests();
+    }
+  });
 }
 
 function downloadBackupJson() {
@@ -157,46 +184,4 @@ async function renderPdfPage(n) {
   const w = document.getElementById("pdf-canvas-wrapper"), box = document.getElementById("crop-selection-box");
   if (!w) return;
   w.addEventListener("mousedown", e => {
-    const r = w.getBoundingClientRect();
-    cropState = { isDragging: true, startX: e.clientX - r.left, startY: e.clientY - r.top, rect: null };
-    box.style.left = cropState.startX + "px"; box.style.top = cropState.startY + "px"; box.style.width = "0px"; box.style.height = "0px";
-    box.classList.remove("hidden");
-  });
-  window.addEventListener("mousemove", e => {
-    if (!cropState.isDragging) return;
-    const r = w.getBoundingClientRect();
-    const cx = Math.max(0, Math.min(e.clientX - r.left, r.width)), cy = Math.max(0, Math.min(e.clientY - r.top, r.height));
-    cropState.rect = { x: Math.min(cropState.startX, cx), y: Math.min(cropState.startY, cy), w: Math.abs(cx - cropState.startX), h: Math.abs(cy - cropState.startY) };
-    box.style.left = cropState.rect.x + "px"; box.style.top = cropState.rect.y + "px"; box.style.width = cropState.rect.w + "px"; box.style.height = cropState.rect.h + "px";
-  });
-  window.addEventListener("mouseup", () => {
-    if (!cropState.isDragging) return;
-    cropState.isDragging = false;
-    if (cropState.rect && cropState.rect.w > 15 && cropState.rect.h > 15) {
-      document.getElementById("btn-apply-crop").disabled = false;
-      document.getElementById("crop-dimensions-label").textContent = `Kijelölve: ${Math.round(cropState.rect.w)} × ${Math.round(cropState.rect.h)} px`;
-    }
-  });
-})();
-
-function applyCroppedImage() {
-  if (!cropState.rect || pdfTargetQuestionIndex === null || !draftTest) return;
-  const src = document.getElementById("pdf-render-canvas"), { x, y, w, h } = cropState.rect;
-  const sc = Math.min(1, 680 / w), out = document.createElement("canvas");
-  out.width = Math.round(w * sc); out.height = Math.round(h * sc);
-  out.getContext("2d").drawImage(src, x, y, w, h, 0, 0, out.width, out.height);
-  draftTest.questions[pdfTargetQuestionIndex].image = out.toDataURL("image/webp", 0.82);
-  draftTest.questions[pdfTargetQuestionIndex].needsImage = false;
-  closePdfCropperModal(); renderDraftEditor();
-}
-
-window.addEventListener("paste", e => {
-  if (!window.teacherUnlocked || !draftTest || pdfTargetQuestionIndex === null) return;
-  for (const item of (e.clipboardData || e.originalEvent.clipboardData).items) {
-    if (item.type.includes("image")) {
-      const r = new FileReader();
-      r.onload = ev => { draftTest.questions[pdfTargetQuestionIndex].image = ev.target.result; draftTest.questions[pdfTargetQuestionIndex].needsImage = false; closePdfCropperModal(); renderDraftEditor(); };
-      r.readAsDataURL(item.getAsFile());
-    }
-  }
-});
+    const r
