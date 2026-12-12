@@ -117,19 +117,29 @@ async function handlePdfSelect(ev, kind) {
     uploadedKeyFile = f;
   }
 }
-
 async function processUploadedPdfs() {
   if (!uploadedWorksheetFile) return alert("Válassz ki egy feladatlap PDF-et!");
   document.getElementById("pdf-process-status").textContent = "⏳ Kinyerés...";
   const doc = await pdfjsLib.getDocument({ data: await uploadedWorksheetFile.arrayBuffer() }).promise;
   let txt = "";
+  let detectedTitle = "";
   // Az 1. oldal (címlap) kihagyása, a beolvasás a 2. oldaltól indul
   const startPage = doc.numPages > 1 ? 2 : 1;
   for (let i = startPage; i <= doc.numPages; i++) {
     const c = await (await doc.getPage(i)).getTextContent();
-    txt += `\n[OLDAL:${i}] ` + c.items.map(x => x.str).join(" ");
+    let pageText = c.items.map(x => x.str).join(" ");
+    const headerMatch = pageText.match(/(\d+\.\s*évfolyam\s*[—–-]\s*[A-Za-z0-9]+\s*feladatlap)/i);
+    if (headerMatch && !detectedTitle) {
+      detectedTitle = headerMatch[1].trim();
+    }
+    pageText = pageText.replace(/\d+\.\s*évfolyam\s*[—–-]\s*[A-Za-z0-9]+\s*feladatlap\s*(?:\/\s*\d+)?/gi, " ");
+    txt += `\n[OLDAL:${i}] ` + pageText;
   }
-  const blocks = txt.split(/(?=\b(?:10|[1-9])\.\s+[A-Z\u00c1\u00c9\u00cd\u00d3\u00d6\u0150\u00da\u00dc\u0170])/g).filter(b => b.trim().length > 25);
+  const firstTaskPos = txt.search(/(?:^|\s)1\.\s+[A-Z\u00c1\u00c9\u00cd\u00d3\u00d6\u0150\u00da\u00dc\u0170„"]/);
+  if (firstTaskPos !== -1) {
+    txt = txt.slice(firstTaskPos);
+  }
+  const blocks = txt.split(/(?=(?:^|\s)(?:10|[1-9])\.\s+[A-Z\u00c1\u00c9\u00cd\u00d3\u00d6\u0150\u00da\u00dc\u0170„"])/g).filter(b => b.trim().length > 25);
   const qs = blocks.slice(0, 10).map((b, idx) => {
     const pm = b.match(/\[OLDAL:(\d+)\]/);
     const clean = b.replace(/\[OLDAL:\d+\]/g, "").replace(/^(?:10|[1-9])\.\s+/, "").trim().slice(0, 600);
@@ -148,7 +158,7 @@ async function processUploadedPdfs() {
   });
   draftTest = {
     id: `custom_${Date.now()}`,
-    title: uploadedWorksheetFile.name.replace(/\.pdf$/i, ""),
+    title: detectedTitle || uploadedWorksheetFile.name.replace(/\.pdf$/i, ""),
     category: document.getElementById("import-category").value,
     subject: document.getElementById("import-subject").value,
     year: new Date().getFullYear() + ".",
