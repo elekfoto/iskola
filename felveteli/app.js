@@ -2,7 +2,7 @@ const FB_ROOT = "felveteli_kviz";
 const DATA_SCHEMA_VERSION = "2026_v3_modular";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyCOFT31YL4V6IqVJDM0DXM1zEmBQTw7eVc",
+  apiKey: "AIzaSyC0FT31YL4V6IqVJDM0DXM1zEmBQTw7eVc",
   authDomain: "multiply-game-ac243.firebaseapp.com",
   databaseURL: "https://multiply-game-ac243-default-rtdb.europe-west1.firebasedatabase.app",
   projectId: "multiply-game-ac243",
