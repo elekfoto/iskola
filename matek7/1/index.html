@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>7. osztály Matek – Halmazok és Gráfok</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #273549;
+      --primary: #38bdf8;
+      --accent: #f59e0b;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      overflow: hidden;
+    }
+    header {
+      background: linear-gradient(135deg, #0369a1, #1d4ed8);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      line-height: 1.3;
+    }
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .badge {
+      background: rgba(15, 23, 42, 0.55);
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .progress-bar-wrap {
+      width: 100%;
+      height: 7px;
+      background: #0f172a;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8);
+      transition: width 0.35s ease;
+    }
+    main {
+      padding: 16px;
+    }
+    .stage-tag {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--primary);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.25rem;
+      line-height: 1.3;
+      color: #fff;
+    }
+    .story-box {
+      background: var(--card-light);
+      border-left: 4px solid var(--accent);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      line-height: 1.5;
+      font-size: 0.98rem;
+    }
+    .hint-toggle {
+      background: transparent;
+      border: 1px dashed var(--accent);
+      color: var(--accent);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 12px;
+      min-height: 42px;
+    }
+    .hint-box {
+      display: none;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      padding: 12px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      color: #fde68a;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .opt-btn {
+      background: var(--card-light);
+      border: 2px solid var(--border);
+      color: var(--text);
+      padding: 14px;
+      border-radius: 12px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      line-height: 1.4;
+      min-height: 52px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .opt-btn:active:not(:disabled) {
+      transform: scale(0.99);
+      border-color: var(--primary);
+    }
+    .opt-btn.correct {
+      border-color: var(--success);
+      background: rgba(34, 197, 94, 0.22);
+    }
+    .opt-btn.wrong {
+      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.22);
+    }
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 12px;
+    }
+    input[type="number"] {
+      background: #0f172a;
+      border: 2px solid var(--border);
+      color: #fff;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 1.15rem;
+      width: 135px;
+      min-height: 50px;
+    }
+    input:focus { outline: none; border-color: var(--primary); }
+    .btn {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 50px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-secondary { background: #334155; }
+    .btn-success {
+      background: linear-gradient(135deg, #16a34a, #15803d);
+      width: 100%;
+    }
+    .feedback {
+      margin-top: 14px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      font-weight: 600;
+      display: none;
+      line-height: 1.48;
+      font-size: 0.95rem;
+    }
+    .feedback.ok {
+      display: block;
+      background: rgba(34, 197, 94, 0.18);
+      border: 1px solid var(--success);
+      color: #bbf7d0;
+    }
+    .feedback.err {
+      display: block;
+      background: rgba(239, 68, 68, 0.18);
+      border: 1px solid var(--danger);
+      color: #fecaca;
+    }
+    .nav-footer {
+      margin-top: 16px;
+      display: flex;
+      justify-content: stretch;
+    }
+
+    /* Mobile-friendly Venn Diagram */
+    .venn-arena {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .number-pool {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      padding: 10px;
+      background: #0f172a;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      min-height: 58px;
+    }
+    .num-chip {
+      background: #334155;
+      color: #fff;
+      border: 2px solid #475569;
+      min-width: 44px;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 1.1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    .num-chip.selected {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: #ffffff;
+      transform: scale(1.08);
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+    }
+    .venn-zones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .venn-zone {
+      background: #0f172a;
+      border: 2px dashed #475569;
+      border-radius: 12px;
+      padding: 10px 8px;
+      min-height: 115px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .venn-zone.highlight-target {
+      border-color: var(--accent);
+      background: #17233b;
+    }
+    .venn-zone h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.85rem;
+      color: var(--primary);
+      text-align: center;
+      line-height: 1.25;
+    }
+    .zone-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+    }
+
+    /* Mobile-friendly Graph SVG */
+    .graph-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    svg.graph-svg {
+      background: #0f172a;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 420px;
+      height: auto;
+      touch-action: manipulation;
+    }
+    .status-pill {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      background: #0f172a;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      text-align: center;
+      width: 100%;
+    }
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+    .btn-row .btn { flex: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧭 Matek Kaland 7. – Halmazok és Gráfok</h1>
+      <div class="hud">
+        <span class="badge" id="hud-level">1 / 8. pálya</span>
+        <span class="badge" id="hud-score">0 / 80 pont</span>
+        <span class="badge" id="hud-scorm">Mobil mód</span>
+      </div>
+    </header>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <main id="app-main"></main>
+  </div>
+
+  <script>
+    // Embedded SCORM 1.2 API wrapper (works both standalone on phone and inside Moodle)
+    var SCORM = (function() {
+      var api = null;
+      var initialized = false;
+
+      function findAPI(win) {
+        var attempts = 0;
+        while ((win.API == null) && (win.parent != null) && (win.parent != win)) {
+          attempts++;
+          if (attempts > 10) return null;
+          win = win.parent;
+        }
+        return win.API || null;
+      }
+
+      function init() {
+        if (initialized) return true;
+        try {
+          api = findAPI(window);
+          if (!api && window.opener) api = findAPI(window.opener);
+          if (api) {
+            var res = api.LMSInitialize("");
+            if (res === "true" || res === true) {
+              initialized = true;
+              api.LMSSetValue("cmi.core.lesson_status", "incomplete");
+              api.LMSCommit("");
+              return true;
+            }
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      function setScore(rawScore, maxScore, passed) {
+        if (!initialized) init();
+        var pct = Math.round((rawScore / maxScore) * 100);
+        if (api && initialized) {
+          try {
+            api.LMSSetValue("cmi.core.score.min", "0");
+            api.LMSSetValue("cmi.core.score.max", "100");
+            api.LMSSetValue("cmi.core.score.raw", String(pct));
+            api.LMSSetValue("cmi.core.lesson_status", passed ? "passed" : "completed");
+            api.LMSCommit("");
+          } catch (e) {}
+        }
+        return pct;
+      }
+
+      function finish() {
+        if (api && initialized) {
+          try { api.LMSFinish(""); } catch (e) {}
+          initialized = false;
+        }
+      }
+
+      window.addEventListener("beforeunload", finish);
+      return { init: init, setScore: setScore, finish: finish };
+    })();
+
+    window.addEventListener("load", function() {
+      var ok = SCORM.init();
+      document.getElementById("hud-scorm").textContent = ok ? "LMS ✓" : "Mobil mód";
+    });
+
+    var state = {
+      step: 0,
+      score: 0,
+      maxScore: 80,
+      answered: false
+    };
+
+    var tasks = [
+      {
+        tag: "1. PÁLYA • Skatulyaelv (Tk. 5. oldal)",
+        title: "Születésnapok a buliban",
+        story: "Egy születésnapi bulira vendégek érkeznek. Legalább hány embernek kell lennie a teremben ahhoz, hogy <b>biztosan találjunk két olyan embert</b>, aki ugyanabban a hónapban született?",
+        hint: "Gondolj a 'legnagyobb pechre'! Egy évben 12 hónap van. Ha az első 12 vendég mind más-más hónapban született, hanyadik vendég töri meg ezt biztosan?",
+        type: "number",
+        answer: 13,
+        unit: "ember",
+        successMsg: "Telitalálat! (+10 pont) Mivel 12 hónap van, 12 ember még lehet mind különböző hónapban, de a <b>13. embernek</b> már biztosan jut egy foglalt hónap.",
+        failMsg: "Majdnem! A helyes válasz: <b>13</b>. (12 hónap van, így a 13. ember már biztosan egyezik valamelyik korábbival.)"
+      },
+      {
+        tag: "2. PÁLYA • Halmazok (Tk. 6. oldal)",
+        title: "Számok válogatása (Venn-diagram)",
+        story: "Az alaphalmaz: <b>H = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}</b>.<br>" +
+               "• <b>A halmaz:</b> páros számok<br>" +
+               "• <b>B halmaz:</b> 3-mal osztható számok<br>" +
+               "<i>Bökj egy számra fent, majd bökj arra a dobozra, ahová tartozik!</i>",
+        hint: "A közös részbe (A és B) az kerül, ami páros IS és 3-mal osztható IS (ez csak a 6). Ami egyikbe sem illik (1, 5, 7), az az 'Egyik sem' dobozba megy!",
+        type: "venn",
+        numbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        correctMap: {
+          1: "outside", 2: "onlyA", 3: "onlyB", 4: "onlyA", 5: "outside",
+          6: "both", 7: "outside", 8: "onlyA", 9: "onlyB", 10: "onlyA"
+        },
+        successMsg: "Szuper munka! (+10 pont) Tökéletesen szétválogattad a közös részt ({6}), a csak A-t ({2,4,8,10}), a csak B-t ({3,9}) és a kiegészítő részt ({1,5,7})!",
+        failMsg: "Néhány szám rossz dobozba került. Helyesen: <b>Csak A</b>: {2, 4, 8, 10}, <b>Közös rész</b>: {6}, <b>Csak B</b>: {3, 9}, <b>Egyik sem</b>: {1, 5, 7}."
+      },
+      {
+        tag: "3. PÁLYA • Metszet kiszámítása (Tk. 9. oldal)",
+        title: "Rejtélyes fagylaltozás",
+        story: "A táborban <b>22 gyerek</b> fagyizott. Mindenki 1 vagy 2 gombócot kért (két egyformát senki sem).<br>" +
+               "• <b>18-an</b> kértek csokit.<br>" +
+               "• <b>16-an</b> kértek epret.<br>" +
+               "Hányan kértek <b>kétgombócos</b> fagyit (csokit IS és epret IS)?",
+        hint: "Összesen 18 + 16 = 34 gombóc fogyott. Mivel 22 gyerek volt, és mindenkinek jutott 1 gombóc, mennyi maradt második gombócnak?",
+        type: "number",
+        answer: 12,
+        unit: "gyerek",
+        successMsg: "Zseniális! (+10 pont) 18 + 16 = 34 gombóc fogyott a 22 gyerekre, tehát 34 − 22 = <b>12 gyerek</b> evett kétgombócos fagyit.",
+        failMsg: "Nem talált. A megoldás: <b>12 gyerek</b>. (18 + 16 = 34 gombóc; 34 − 22 = 12-en ettek mindkét ízből.)"
+      },
+      {
+        tag: "4. PÁLYA • Részhalmazok (Tk. 7–9. oldal)",
+        title: "Melyik halmaz része a másiknak?",
+        story: "Nézzük ezt a két halmazt:<br>" +
+               "• <b>A halmaz:</b> az összes téglalap<br>" +
+               "• <b>B halmaz:</b> az összes négyzet<br>" +
+               "Melyik állítás igaz?",
+        hint: "Minden négyzetnek derékszögei vannak, tehát minden négyzet egyben téglalap is! De vajon minden téglalap négyzet?",
+        type: "mcq",
+        options: [
+          "B részhalmaza A-nak (minden négyzet téglalap is).",
+          "A részhalmaza B-nek (minden téglalap négyzet is).",
+          "A két halmaznak nincs közös eleme.",
+          "A két halmaz pontosan ugyanaz."
+        ],
+        correctIndex: 0,
+        successMsg: "Pontos! (+10 pont) Mivel minden négyzet speciális téglalap, a négyzetek halmaza (B) <b>részhalmaza</b> a téglalapok halmazának (A).",
+        failMsg: "A helyes válasz az első: <b>B részhalmaza A-nak</b>, mert minden négyzet egyben téglalap is."
+      },
+      {
+        tag: "5. PÁLYA • Gráf rajzoló (Tk. 10–11. oldal)",
+        title: "Hetedikes sakkverseny",
+        story: "4 játékos (<b>Anna, Bea, Csaba, Dániel</b>) sakkozik, <b>mindenki mindenkivel pontosan egyszer</b>.<br>" +
+               "<i>Bökj két játékosra egymás után, hogy behúzd a meccsüket! Húzd be az összeset!</i>",
+        hint: "Anna játszik Beával, Csabával, Dániellel (3 meccs). Bea még Csabával és Dániellel (2 meccs). Csaba Dániellel (1 meccs). Összesen 6 vonal lesz!",
+        type: "graph_build",
+        nodes: [
+          { id: "A", label: "Anna", x: 90, y: 65 },
+          { id: "B", label: "Bea", x: 270, y: 65 },
+          { id: "C", label: "Csaba", x: 270, y: 205 },
+          { id: "D", label: "Dániel", x: 90, y: 205 }
+        ],
+        targetEdgesCount: 6,
+        successMsg: "Tökéletes teljes gráf! (+10 pont) A 4 játékos között pontosan <b>6 meccs (él)</b> van.",
+        failMsg: "Még hiányzik vonal! 4 játékosnál mindenki 3 másikkal játszik, így összesen <b>6 élt</b> kell behúzni."
+      },
+      {
+        tag: "6. PÁLYA • Fokszámok (Tk. 12. oldal)",
+        title: "Aladár bulija",
+        story: "Aladár buliján 5-en vannak: <b>Aladár, Béla, Csongor, Dóri és Eszter</b>.<br>" +
+               "• <b>Aladár</b> 3 barátját köszöntötte.<br>" +
+               "• <b>Béla</b> és <b>Eszter</b> 2-2 barátját köszöntötte.<br>" +
+               "• <b>Csongor</b> 1 barátját köszöntötte.<br>" +
+               "• <b>Dóri</b> még 0 embernek köszönt.<br>" +
+               "<b>Összesen hány köszöntés (él) történt?</b>",
+        hint: "Add össze a kéznyújtásokat: 3 + 2 + 2 + 1 + 0 = 8. De minden köszöntéshez KÉT ember keze kell, így oszd el 2-vel!",
+        type: "number",
+        answer: 4,
+        unit: "köszöntés",
+        successMsg: "Bravó! (+10 pont) (3 + 2 + 2 + 1 + 0) : 2 = <b>4 köszöntés</b> történt.",
+        failMsg: "Kétszer számoltad! A fokszámok összege 8, de egy köszöntésben két gyerek vesz részt, így 8 : 2 = <b>4 él</b> van."
+      },
+      {
+        tag: "7. PÁLYA • Csoportok gráfja (Tk. 12. oldal)",
+        title: "Belépőjegyek a rendezvényre",
+        story: "Az együtt érkező baráti társaságok <b>csoportonként 1-1 közös belépőjegyet</b> kaptak:<br>" +
+               "• 4 gyerek <b>3 barátjával</b> érkezett,<br>" +
+               "• 3 gyerek <b>2 barátjával</b> érkezett,<br>" +
+               "• 8 gyerek <b>1 barátjával</b> érkezett.<br>" +
+               "Hány belépőjegyet adtak ki összesen?",
+        hint: "A 4 gyerek együtt egy 4 fős társaság (1 jegy)! A 3 gyerek együtt egy 3 fős csapat (1 jegy). A 8 gyerek pedig hány 2 fős párt alkot?",
+        type: "number",
+        answer: 6,
+        unit: "jegy",
+        successMsg: "Nem dőltél be a csapdának! (+10 pont) 1 négyes csapat + 1 hármas csapat + 4 pár = <b>6 belépőjegy</b>!",
+        failMsg: "Ez ravasz volt! A helyes válasz: <b>6 belépőjegy</b> (1 négyfős csoport + 1 háromfős csoport + 4 pár)."
+      },
+      {
+        tag: "8. PÁLYA • Bejárható gráfok (Tk. 13. oldal)",
+        title: "A ceruza felemelése nélkül!",
+        story: "Mikor rajzolható meg egy összefüggő gráf <b>egyetlen vonallal, a ceruza felemelése nélkül</b> úgy, hogy minden vonalon pontosan egyszer haladunk át?",
+        hint: "Gondolj a 'nyitott borítékra': két csúcsból 3 vonal indul ki (páratlan), a többiből páros. Az egyik páratlanból indulsz, a másikba érkezel!",
+        type: "mcq",
+        options: [
+          "Ha legfeljebb kettő (0 vagy 2) olyan csúcsa van, amelyből páratlan számú él indul ki.",
+          "Csak akkor, ha minden csúcsából pontosan 2 él indul ki.",
+          "Ha a csúcsok száma páros.",
+          "Minden gráf megrajzolható a ceruza felemelése nélkül."
+        ],
+        correctIndex: 0,
+        successMsg: "MESTERI! (+10 pont) Egy összefüggő gráf akkor járható be egy vonallal, ha <b>0 vagy 2 páratlan fokszámú csúcsa</b> van!",
+        failMsg: "A helyes szabály: <b>legfeljebb kettő (0 vagy 2)</b> páratlan fokszámú csúcsa lehet (start és cél)."
+      }
+    ];
+
+    var vennSelection = null;
+    var vennPlacement = {};
+    var graphSelectedNode = null;
+    var graphEdges = [];
+
+    function updateHUD() {
+      document.getElementById("hud-level").textContent =
+        state.step < tasks.length ? ((state.step + 1) + " / " + tasks.length + ". pálya") : "Kész!";
+      document.getElementById("hud-score").textContent = state.score + " / " + state.maxScore + " pont";
+      var pct = Math.round((state.step / tasks.length) * 100);
+      document.getElementById("progress-bar").style.width = pct + "%";
+    }
+
+    function showFeedback(isOk, msg) {
+      var fb = document.getElementById("feedback");
+      fb.className = "feedback " + (isOk ? "ok" : "err");
+      fb.innerHTML = msg;
+      document.getElementById("next-btn").style.display = "inline-flex";
+    }
+
+    function addScore(pts) {
+      if (!state.answered) {
+        state.score += pts;
+        state.answered = true;
+        updateHUD();
+      }
+    }
+
+    function renderTask() {
+      updateHUD();
+      var main = document.getElementById("app-main");
+      state.answered = false;
+
+      if (state.step >= tasks.length) {
+        renderSummary();
+        return;
+      }
+
+      var t = tasks[state.step];
+      var html = '<div class="stage-tag">' + t.tag + '</div>';
+      html += '<h2>' + t.title + '</h2>';
+      html += '<div class="story-box">' + t.story + '</div>';
+      html += '<button class="hint-toggle" onclick="toggleHint()">💡 Segítség kérése</button>';
+      html += '<div class="hint-box" id="hint-box">' + t.hint + '</div>';
+
+      if (t.type === "number") {
+        html += '<div class="input-row">';
+        html += '<input type="number" inputmode="numeric" pattern="[0-9]*" id="num-input" placeholder="Szám..." onkeydown="if(event.key==='Enter') checkNumber()" />';
+        html += '<span style="font-weight:700; color:#cbd5e1;">' + (t.unit || "") + '</span>';
+        html += '<button class="btn" onclick="checkNumber()">Ellenőrzés ✓</button>';
+        html += '</div>';
+      } else if (t.type === "mcq") {
+        html += '<div class="options-grid">';
+        t.options.forEach(function(opt, idx) {
+          html += '<button class="opt-btn" id="opt-' + idx + '" onclick="checkMCQ(' + idx + ')">' + opt + '</button>';
+        });
+        html += '</div>';
+      } else if (t.type === "venn") {
+        vennSelection = null;
+        vennPlacement = {};
+        html += '<div class="venn-arena">';
+        html += '<div class="number-pool" id="number-pool"></div>';
+        html += '<div class="venn-zones">';
+        html += '<div class="venn-zone" id="box-onlyA" onclick="placeInZone('onlyA')"><h4>Csak A<br><span style="font-weight:400; color:#94a3b8;">(páros)</span></h4><div class="zone-items" id="zone-onlyA"></div></div>';
+        html += '<div class="venn-zone" id="box-both" onclick="placeInZone('both')"><h4>Közös rész<br><span style="font-weight:400; color:#94a3b8;">(A és B)</span></h4><div class="zone-items" id="zone-both"></div></div>';
+        html += '<div class="venn-zone" id="box-onlyB" onclick="placeInZone('onlyB')"><h4>Csak B<br><span style="font-weight:400; color:#94a3b8;">(3-mal osztható)</span></h4><div class="zone-items" id="zone-onlyB"></div></div>';
+        html += '<div class="venn-zone" id="box-outside" onclick="placeInZone('outside')"><h4>Egyik sem<br><span style="font-weight:400; color:#94a3b8;">(kiegészítő)</span></h4><div class="zone-items" id="zone-outside"></div></div>';
+        html += '</div>';
+        html += '<button class="btn" style="width:100%;" onclick="checkVenn()">Halmazábra ellenőrzése ✓</button>';
+        html += '</div>';
+      } else if (t.type === "graph_build") {
+        graphSelectedNode = null;
+        graphEdges = [];
+        html += '<div class="graph-wrap">';
+        html += '<svg class="graph-svg" id="graph-svg" viewBox="0 0 360 270"></svg>';
+        html += '<div class="status-pill" id="graph-status">Behúzott élek: 0 (Bökj két játékosra!)</div>';
+        html += '<div class="btn-row">';
+        html += '<button class="btn btn-secondary" onclick="resetGraph()">Törlés ↺</button>';
+        html += '<button class="btn" onclick="checkGraph()">Ellenőrzés ✓</button>';
+        html += '</div></div>';
+      }
+
+      html += '<div class="feedback" id="feedback"></div>';
+      html += '<div class="nav-footer">';
+      html += '<button class="btn btn-success" id="next-btn" style="display:none;" onclick="nextStep()">Következő pálya ➔</button>';
+      html += '</div>';
+
+      main.innerHTML = html;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      if (t.type === "venn") renderVennChips();
+      if (t.type === "graph_build") drawGraph();
+    }
+
+    function toggleHint() {
+      var hb = document.getElementById("hint-box");
+      hb.style.display = (hb.style.display === "block") ? "none" : "block";
+    }
+
+    function checkNumber() {
+      if (state.answered) return;
+      var t = tasks[state.step];
+      var val = parseInt(document.getElementById("num-input").value, 10);
+      if (isNaN(val)) return;
+      if (val === t.answer) {
+        addScore(10);
+        showFeedback(true, t.successMsg);
+      } else {
+        state.answered = true;
+        showFeedback(false, t.failMsg);
+      }
+    }
+
+    function checkMCQ(idx) {
+      if (state.answered) return;
+      var t = tasks[state.step];
+      var btns = document.querySelectorAll(".opt-btn");
+      btns.forEach(function(b) { b.disabled = true; });
+      if (idx === t.correctIndex) {
+        document.getElementById("opt-" + idx).classList.add("correct");
+        addScore(10);
+        showFeedback(true, t.successMsg);
+      } else {
+        document.getElementById("opt-" + idx).classList.add("wrong");
+        document.getElementById("opt-" + t.correctIndex).classList.add("correct");
+        state.answered = true;
+        showFeedback(false, t.failMsg);
+      }
+    }
+
+    // Venn diagram mobile interaction
+    function renderVennChips() {
+      var t = tasks[state.step];
+      var pool = document.getElementById("number-pool");
+      var zones = { onlyA: "", both: "", onlyB: "", outside: "" };
+      var poolHtml = "";
+
+      t.numbers.forEach(function(n) {
+        var selClass = (vennSelection === n) ? " selected" : "";
+        var chip = '<span class="num-chip' + selClass + '" onclick="event.stopPropagation(); selectVennNum(' + n + ')">' + n + '</span>';
+        var z = vennPlacement[n];
+        if (z) zones[z] += chip;
+        else poolHtml += chip;
+      });
+
+      pool.innerHTML = poolHtml || '<span style="color:#94a3b8; font-size:0.88rem; padding:8px;">Minden szám a helyén! Nyomj az ellenőrzésre!</span>';
+      document.getElementById("zone-onlyA").innerHTML = zones.onlyA;
+      document.getElementById("zone-both").innerHTML = zones.both;
+      document.getElementById("zone-onlyB").innerHTML = zones.onlyB;
+      document.getElementById("zone-outside").innerHTML = zones.outside;
+
+      ["onlyA", "both", "onlyB", "outside"].forEach(function(zName) {
+        var box = document.getElementById("box-" + zName);
+        if (vennSelection !== null) box.classList.add("highlight-target");
+        else box.classList.remove("highlight-target");
+      });
+    }
+
+    function selectVennNum(n) {
+      if (state.answered) return;
+      vennSelection = (vennSelection === n) ? null : n;
+      renderVennChips();
+    }
+
+    function placeInZone(zoneName) {
+      if (state.answered || vennSelection === null) return;
+      vennPlacement[vennSelection] = zoneName;
+      vennSelection = null;
+      renderVennChips();
+    }
+
+    function checkVenn() {
+      if (state.answered) return;
+      var t = tasks[state.step];
+      if (Object.keys(vennPlacement).length < t.numbers.length) {
+        alert("Előbb tedd be az összes számot valamelyik dobozba!");
+        return;
+      }
+      var allOk = t.numbers.every(function(n) {
+        return vennPlacement[n] === t.correctMap[n];
+      });
+      if (allOk) {
+        addScore(10);
+        showFeedback(true, t.successMsg);
+      } else {
+        state.answered = true;
+        showFeedback(false, t.failMsg);
+      }
+    }
+
+    // Graph builder mobile interaction
+    function drawGraph() {
+      var t = tasks[state.step];
+      var svg = document.getElementById("graph-svg");
+      var nodeMap = {};
+      t.nodes.forEach(function(n) { nodeMap[n.id] = n; });
+
+      var out = "";
+      graphEdges.forEach(function(e, i) {
+        var n1 = nodeMap[e[0]], n2 = nodeMap[e[1]];
+        // Visible line + wide invisible hit target for easy finger tap
+        out += '<line x1="' + n1.x + '" y1="' + n1.y + '" x2="' + n2.x + '" y2="' + n2.y + '" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />';
+        out += '<line x1="' + n1.x + '" y1="' + n1.y + '" x2="' + n2.x + '" y2="' + n2.y + '" stroke="transparent" stroke-width="24" style="cursor:pointer;" onclick="removeEdge(' + i + ')" />';
+      });
+
+      t.nodes.forEach(function(n) {
+        var isSel = (graphSelectedNode === n.id);
+        var fill = isSel ? "#f59e0b" : "#1d4ed8";
+        var stroke = isSel ? "#ffffff" : "#93c5fd";
+        out += '<circle cx="' + n.x + '" cy="' + n.y + '" r="28" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5" style="cursor:pointer;" onclick="clickNode('' + n.id + '')" />';
+        out += '<text x="' + n.x + '" y="' + (n.y + 6) + '" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="17" pointer-events="none">' + n.id + '</text>';
+        var labelY = (n.y < 135) ? (n.y - 36) : (n.y + 46);
+        out += '<text x="' + n.x + '" y="' + labelY + '" text-anchor="middle" fill="#e2e8f0" font-weight="700" font-size="15" pointer-events="none">' + n.label + '</text>';
+      });
+
+      svg.innerHTML = out;
+      document.getElementById("graph-status").textContent =
+        "Behúzott élek: " + graphEdges.length + " (Bökj a vonalra, ha törölnéd)";
+    }
+
+    function clickNode(id) {
+      if (state.answered) return;
+      if (graphSelectedNode === null) {
+        graphSelectedNode = id;
+      } else if (graphSelectedNode === id) {
+        graphSelectedNode = null;
+      } else {
+        var pair = [graphSelectedNode, id].sort();
+        var exists = graphEdges.some(function(e) { return e[0] === pair[0] && e[1] === pair[1]; });
+        if (!exists) graphEdges.push(pair);
+        graphSelectedNode = null;
+      }
+      drawGraph();
+    }
+
+    function removeEdge(idx) {
+      if (state.answered) return;
+      graphEdges.splice(idx, 1);
+      drawGraph();
+    }
+
+    function resetGraph() {
+      if (state.answered) return;
+      graphEdges = [];
+      graphSelectedNode = null;
+      drawGraph();
+    }
+
+    function checkGraph() {
+      if (state.answered) return;
+      var t = tasks[state.step];
+      if (graphEdges.length === t.targetEdgesCount) {
+        addScore(10);
+        showFeedback(true, t.successMsg);
+      } else {
+        state.answered = true;
+        showFeedback(false, t.failMsg);
+      }
+    }
+
+    function nextStep() {
+      state.step++;
+      renderTask();
+    }
+
+    function renderSummary() {
+      document.getElementById("progress-bar").style.width = "100%";
+      var pct = SCORM.setScore(state.score, state.maxScore, state.score >= 48);
+      var gradeText = pct >= 85 ? "Jeles (5) – Kiváló felkészülés!" :
+                      pct >= 70 ? "Jó (4) – Szép munka!" :
+                      pct >= 55 ? "Közepes (3) – Jó alapok, gyakoroljunk még egy kicsit!" :
+                                  "Érdemes még egyszer átfutni a segítségeket és újrapróbálni!";
+
+      var main = document.getElementById("app-main");
+      main.innerHTML =
+        '<div style="text-align:center; padding: 18px 8px;">' +
+        '<div style="font-size:3rem; margin-bottom:8px;">🏆</div>' +
+        '<h2>Küldetés teljesítve!</h2>' +
+        '<p style="font-size:1.15rem; margin:10px 0;">Eredményed: <b style="color:#38bdf8;">' + state.score + ' / ' + state.maxScore + ' pont (' + pct + '%)</b></p>' +
+        '<div class="story-box" style="text-align:center;"><b>' + gradeText + '</b></div>' +
+        '<button class="btn" style="width:100%;" onclick="restartGame()">Újrajátszás ↺</button>' +
+        '</div>';
+    }
+
+    function restartGame() {
+      state.step = 0;
+      state.score = 0;
+      state.answered = false;
+      renderTask();
+    }
+
+    renderTask();
+  </script>
+</body>
+</html>
