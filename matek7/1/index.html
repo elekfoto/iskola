@@ -355,7 +355,6 @@
   </div>
 
   <script>
-    // Embedded SCORM 1.2 API wrapper (works both standalone on phone and inside Moodle)
     var SCORM = (function() {
       var api = null;
       var initialized = false;
@@ -601,7 +600,7 @@
 
       if (t.type === "number") {
         html += '<div class="input-row">';
-        html += '<input type="number" inputmode="numeric" pattern="[0-9]*" id="num-input" placeholder="Szám..." onkeydown="if(event.key==='Enter') checkNumber()" />';
+        html += '<input type="number" inputmode="numeric" pattern="[0-9]*" id="num-input" placeholder="Szám..." onkeydown="if(event.key===\'Enter\') checkNumber()" />';
         html += '<span style="font-weight:700; color:#cbd5e1;">' + (t.unit || "") + '</span>';
         html += '<button class="btn" onclick="checkNumber()">Ellenőrzés ✓</button>';
         html += '</div>';
@@ -617,10 +616,10 @@
         html += '<div class="venn-arena">';
         html += '<div class="number-pool" id="number-pool"></div>';
         html += '<div class="venn-zones">';
-        html += '<div class="venn-zone" id="box-onlyA" onclick="placeInZone('onlyA')"><h4>Csak A<br><span style="font-weight:400; color:#94a3b8;">(páros)</span></h4><div class="zone-items" id="zone-onlyA"></div></div>';
-        html += '<div class="venn-zone" id="box-both" onclick="placeInZone('both')"><h4>Közös rész<br><span style="font-weight:400; color:#94a3b8;">(A és B)</span></h4><div class="zone-items" id="zone-both"></div></div>';
-        html += '<div class="venn-zone" id="box-onlyB" onclick="placeInZone('onlyB')"><h4>Csak B<br><span style="font-weight:400; color:#94a3b8;">(3-mal osztható)</span></h4><div class="zone-items" id="zone-onlyB"></div></div>';
-        html += '<div class="venn-zone" id="box-outside" onclick="placeInZone('outside')"><h4>Egyik sem<br><span style="font-weight:400; color:#94a3b8;">(kiegészítő)</span></h4><div class="zone-items" id="zone-outside"></div></div>';
+        html += '<div class="venn-zone" id="box-onlyA" onclick="placeInZone(\'onlyA\')"><h4>Csak A<br><span style="font-weight:400; color:#94a3b8;">(páros)</span></h4><div class="zone-items" id="zone-onlyA"></div></div>';
+        html += '<div class="venn-zone" id="box-both" onclick="placeInZone(\'both\')"><h4>Közös rész<br><span style="font-weight:400; color:#94a3b8;">(A és B)</span></h4><div class="zone-items" id="zone-both"></div></div>';
+        html += '<div class="venn-zone" id="box-onlyB" onclick="placeInZone(\'onlyB\')"><h4>Csak B<br><span style="font-weight:400; color:#94a3b8;">(3-mal osztható)</span></h4><div class="zone-items" id="zone-onlyB"></div></div>';
+        html += '<div class="venn-zone" id="box-outside" onclick="placeInZone(\'outside\')"><h4>Egyik sem<br><span style="font-weight:400; color:#94a3b8;">(kiegészítő)</span></h4><div class="zone-items" id="zone-outside"></div></div>';
         html += '</div>';
         html += '<button class="btn" style="width:100%;" onclick="checkVenn()">Halmazábra ellenőrzése ✓</button>';
         html += '</div>';
@@ -684,7 +683,6 @@
       }
     }
 
-    // Venn diagram mobile interaction
     function renderVennChips() {
       var t = tasks[state.step];
       var pool = document.getElementById("number-pool");
@@ -744,7 +742,6 @@
       }
     }
 
-    // Graph builder mobile interaction
     function drawGraph() {
       var t = tasks[state.step];
       var svg = document.getElementById("graph-svg");
@@ -754,7 +751,6 @@
       var out = "";
       graphEdges.forEach(function(e, i) {
         var n1 = nodeMap[e[0]], n2 = nodeMap[e[1]];
-        // Visible line + wide invisible hit target for easy finger tap
         out += '<line x1="' + n1.x + '" y1="' + n1.y + '" x2="' + n2.x + '" y2="' + n2.y + '" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />';
         out += '<line x1="' + n1.x + '" y1="' + n1.y + '" x2="' + n2.x + '" y2="' + n2.y + '" stroke="transparent" stroke-width="24" style="cursor:pointer;" onclick="removeEdge(' + i + ')" />';
       });
@@ -763,7 +759,7 @@
         var isSel = (graphSelectedNode === n.id);
         var fill = isSel ? "#f59e0b" : "#1d4ed8";
         var stroke = isSel ? "#ffffff" : "#93c5fd";
-        out += '<circle cx="' + n.x + '" cy="' + n.y + '" r="28" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5" style="cursor:pointer;" onclick="clickNode('' + n.id + '')" />';
+        out += '<circle cx="' + n.x + '" cy="' + n.y + '" r="28" fill="' + fill + '" stroke="' + stroke + '" stroke-width="3.5" style="cursor:pointer;" onclick="clickNode(\'' + n.id + '\')" />';
         out += '<text x="' + n.x + '" y="' + (n.y + 6) + '" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="17" pointer-events="none">' + n.id + '</text>';
         var labelY = (n.y < 135) ? (n.y - 36) : (n.y + 46);
         out += '<text x="' + n.x + '" y="' + labelY + '" text-anchor="middle" fill="#e2e8f0" font-weight="700" font-size="15" pointer-events="none">' + n.label + '</text>';
