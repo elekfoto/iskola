@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>7. osztály Matek – Vegyes Összefoglaló</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #273549;
+      --primary: #38bdf8;
+      --accent: #f59e0b;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      background: #0f172a;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 8px;
+    }
+    .container {
+      width: 100%;
+      max-width: 680px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      overflow: hidden;
+    }
+    header {
+      background: linear-gradient(135deg, #4338ca, #0369a1);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
+    .hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 700; font-size: 0.85rem; }
+    .badge { background: rgba(15, 23, 42, 0.55); padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); }
+    .progress-bar-wrap { width: 100%; height: 7px; background: #0f172a; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #38bdf8); transition: width 0.35s ease; }
+    main { padding: 16px; }
+    .stage-tag { display: inline-block; background: rgba(56, 189, 248, 0.15); color: var(--primary); border: 1px solid rgba(56, 189, 248, 0.35); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; margin-bottom: 8px; }
+    h2 { margin: 0 0 10px 0; font-size: 1.25rem; line-height: 1.3; color: #fff; }
+    .story-box { background: var(--card-light); border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; line-height: 1.55; font-size: 0.98rem; }
+    .hint-toggle { background: transparent; border: 1px dashed var(--accent); color: var(--accent); padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 0.9rem; font-weight: 600; margin-bottom: 12px; min-height: 42px; }
+    .hint-box { display: none; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; color: #fde68a; font-size: 0.92rem; line-height: 1.45; }
+    .options-grid { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+    .opt-btn { background: var(--card-light); border: 2px solid var(--border); color: var(--text); padding: 14px; border-radius: 12px; font-size: 0.98rem; font-weight: 600; cursor: pointer; text-align: left; line-height: 1.4; min-height: 52px; }
+    .opt-btn.correct { border-color: var(--success); background: rgba(34, 197, 94, 0.22); }
+    .opt-btn.wrong { border-color: var(--danger); background: rgba(239, 68, 68, 0.22); }
+    .input-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    input[type="number"] { background: #0f172a; border: 2px solid var(--border); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 1.15rem; width: 155px; min-height: 50px; }
+    .btn { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border: none; padding: 12px 18px; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; min-height: 50px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-secondary { background: #334155; }
+    .btn-success { background: linear-gradient(135deg, #16a34a, #15803d); width: 100%; }
+    .feedback { margin-top: 14px; padding: 13px 15px; border-radius: 12px; font-weight: 600; display: none; line-height: 1.48; font-size: 0.95rem; }
+    .feedback.ok { display: block; background: rgba(34, 197, 94, 0.18); border: 1px solid var(--success); color: #bbf7d0; }
+    .feedback.err { display: block; background: rgba(239, 68, 68, 0.18); border: 1px solid var(--danger); color: #fecaca; }
+    .nav-footer { margin-top: 16px; display: flex; justify-content: stretch; }
+
+    /* Venn */
+    .venn-arena { display: flex; flex-direction: column; gap: 12px; }
+    .number-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px; background: #0f172a; border-radius: 12px; border: 1px solid var(--border); min-height: 58px; }
+    .num-chip { background: #334155; color: #fff; border: 2px solid #475569; min-width: 44px; height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 800; font-size: 1.1rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; }
+    .num-chip.selected { background: var(--accent); color: #0f172a; border-color: #fff; transform: scale(1.08); }
+    .venn-zones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .venn-zone { background: #0f172a; border: 2px dashed #475569; border-radius: 12px; padding: 10px 8px; min-height: 110px; cursor: pointer; display: flex; flex-direction: column; align-items: center; }
+    .venn-zone.highlight-target { border-color: var(--accent); background: #17233b; }
+    .venn-zone h4 { margin: 0 0 8px 0; font-size: 0.85rem; color: var(--primary); text-align: center; }
+    .zone-items { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+
+    /* Graph */
+    .graph-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+    svg.graph-svg { background: #0f172a; border: 2px solid var(--border); border-radius: 14px; width: 100%; max-width: 420px; height: auto; }
+    .status-pill { font-size: 0.85rem; color: #cbd5e1; background: #0f172a; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); text-align: center; width: 100%; }
+    .btn-row { display: flex; gap: 10px; width: 100%; }
+    .btn-row .btn { flex: 1; }
+
+    /* NumberLine */
+    .nl-box { background: #0f172a; border: 1px solid var(--border); border-radius: 14px; padding: 16px 12px; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+    .nl-readout { font-size: 1.3rem; font-weight: 800; color: var(--accent); background: var(--card-light); padding: 6px 16px; border-radius: 999px; border: 1px solid var(--border); }
+    input[type="range"].nl-slider { width: 100%; height: 36px; accent-color: #f59e0b; }
+    .nl-ticks { display: flex; justify-content: space-between; width: 100%; font-size: 0.85rem; font-weight: 700; color: #94a3b8; }
+
+    /* Matching */
+    .match-pool { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px; background: #0f172a; border-radius: 12px; border: 1px solid var(--border); min-height: 58px; margin-bottom: 12px; }
+    .frac-chip { background: #334155; color: #fff; border: 2px solid #475569; padding: 8px 14px; border-radius: 10px; font-weight: 800; font-size: 1.05rem; cursor: pointer; }
+    .frac-chip.selected { background: var(--accent); color: #0f172a; border-color: #fff; }
+    .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .match-slot { background: #0f172a; border: 2px dashed #475569; border-radius: 12px; padding: 10px; min-height: 82px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-align: center; }
+    .match-slot.active-target { border-color: var(--accent); background: #17233b; }
+    .slot-label { font-size: 0.92rem; font-weight: 700; color: var(--primary); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎲 Matek 7. – Vegyes Összefoglaló</h1>
+      <div class="hud">
+        <span class="badge" id="hud-level">Betöltés...</span>
+        <span class="badge" id="hud-score">0 pont</span>
+        <span class="badge" id="hud-db">Firebase...</span>
+      </div>
+    </header>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <main id="app-main">
+      <div style="text-align:center; padding:30px 10px; color:#94a3b8;">
+        ⏳ Feladatok sorsolása a közös adatbázisból...
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCOFT31YL4V6IqVJDM0DXM1zEmBQTw7eVc",
+      authDomain: "multiply-game-ac243.firebaseapp.com",
+      databaseURL: "https://multiply-game-ac243-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "multiply-game-ac243",
+      storageBucket: "multiply-game-ac243.firebasestorage.app",
+      messagingSenderId: "552215757128",
+      appId: "1:552215757128:web:a3af6dcc380e65a1f2b37d"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const QUIZ_LENGTH = 10;
+    let tasks = [];
+    let state = { step: 0, score: 0, maxScore: 100, answered: false, missedTopics: [] };
+
+    let vennSelection = null, vennPlacement = {};
+    let graphSelectedNode = null, graphEdges = [];
+    let nlValue = 0.0;
+    let matchSelected = null, matchPlacement = {};
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function initQuizFromPool() {
+      db.ref("matek7/pool").once("value")
+        .then(snap => {
+          const data = snap.val();
+          if (!data) {
+            document.getElementById("app-main").innerHTML =
+              '<div class="story-box">⚠️ Még üres a feladat-pool! Előbb nyisd meg a <code>/matek7/admin/</code> oldalt, és kattints a zöld feltöltő gombra!</div>';
+            return;
+          }
+          const allTasks = Object.values(data);
+          tasks = shuffle(allTasks).slice(0, Math.min(QUIZ_LENGTH, allTasks.length));
+          state.step = 0;
+          state.score = 0;
+          state.maxScore = tasks.length * 10;
+          state.missedTopics = [];
+          document.getElementById("hud-db").textContent = "Pool: " + allTasks.length + " db ✓";
+          renderTask();
+        })
+        .catch(err => {
+          document.getElementById("app-main").innerHTML =
+            '<div class="story-box">❌ Nem sikerült csatlakozni a Firebase-hez: ' + err.message + '</div>';
+        });
+    }
+
+    function updateHUD() {
+      document.getElementById("hud-level").textContent =
+        state.step < tasks.length ? ((state.step + 1) + " / " + tasks.length + ". feladat") : "Kész!";
+      document.getElementById("hud-score").textContent = state.score + " / " + state.maxScore + " pont";
+      const pct = tasks.length ? Math.round((state.step / tasks.length) * 100) : 0;
+      document.getElementById("progress-bar").style.width = pct + "%";
+    }
+
+    function showFeedback(isOk, msg) {
+      const fb = document.getElementById("feedback");
+      fb.className = "feedback " + (isOk ? "ok" : "err");
+      fb.innerHTML = msg;
+      document.getElementById("next-btn").style.display = "inline-flex";
+      if (!isOk) {
+        const topic = tasks[state.step].topic || "Általános";
+        if (state.missedTopics.indexOf(topic) === -1) state.missedTopics.push(topic);
+      }
+    }
+
+    function addScore(pts) {
+      if (!state.answered) {
+        state.score += pts;
+        state.answered = true;
+        updateHUD();
+      }
+    }
+
+    function renderTask() {
+      updateHUD();
+      const main = document.getElementById("app-main");
+      state.answered = false;
+
+      if (state.step >= tasks.length) {
+        renderSummary();
+        return;
+      }
+
+      const t = tasks[state.step];
+      let html = '<div class="stage-tag">' + (t.tag || t.topic || "Vegyes feladat") + '</div>';
+      html += '<h2>' + t.title + '</h2>';
+      html += '<div class="story-box">' + t.story + '</div>';
+      html += '<button class="hint-toggle" onclick="toggleHint()">💡 Segítség kérése</button>';
+      html += '<div class="hint-box" id="hint-box">' + (t.hint || "") + '</div>';
+
+      if (t.type === "number") {
+        html += '<div class="input-row">';
+        html += '<input type="number" step="any" inputmode="decimal" id="num-input" placeholder="Válasz..." onkeydown="if(event.key===\'Enter\') checkNumber()" />';
+        html += '<span style="font-weight:700; color:#cbd5e1;">' + (t.unit || "") + '</span>';
+        html += '<button class="btn" onclick="checkNumber()">Ellenőrzés ✓</button>';
+        html += '</div>';
+      } else if (t.type === "mcq") {
+        html += '<div class="options-grid">';
+        t.options.forEach(function(opt, idx) {
+          html += '<button class="opt-btn" id="opt-' + idx + '" onclick="checkMCQ(' + idx + ')">' + opt + '</button>';
+        });
+        html += '</div>';
+      } else if (t.type === "venn") {
+        vennSelection = null; vennPlacement = {};
+        html += '<div class="venn-arena"><div class="number-pool" id="number-pool"></div><div class="venn-zones">';
+        html += '<div class="venn-zone" id="box-onlyA" onclick="placeInZone(\'onlyA\')"><h4>Csak A</h4><div class="zone-items" id="zone-onlyA"></div></div>';
+        html += '<div class="venn-zone" id="box-both" onclick="placeInZone(\'both\')"><h4>Közös rész</h4><div class="zone-items" id="zone-both"></div></div>';
+        html += '<div class="venn-zone" id="box-onlyB" onclick="placeInZone(\'onlyB\')"><h4>Csak B</h4><div class="zone-items" id="zone-onlyB"></div></div>';
+        html += '<div class="venn-zone" id="box-outside" onclick="placeInZone(\'outside\')"><h4>Egyik sem</h4><div class="zone-items" id="zone-outside"></div></div>';
+        html += '</div><button class="btn" style="width:100%;" onclick="checkVenn()">Halmazábra ellenőrzése ✓</button></div>';
+      } else if (t.type === "graph_build") {
+        graphSelectedNode = null; graphEdges = [];
+        html += '<div class="graph-wrap"><svg class="graph-svg" id="graph-svg" viewBox="0 0 360 270"></svg>';
+        html += '<div class="status-pill" id="graph-status">Behúzott élek: 0</div>';
+        html += '<div class="btn-row"><button class="btn btn-secondary" onclick="resetGraph()">Törlés ↺</button><button class="btn" onclick="checkGraph()">Ellenőrzés ✓</button></div></div>';
+      } else if (t.type === "numberline") {
+        nlValue = 0.0;
+        html += '<div class="nl-box"><div class="nl-readout" id="nl-readout">0,0</div>';
+        html += '<input type="range" class="nl-slider" id="nl-slider" min="-3" max="3" step="0.1" value="0" oninput="updateNL(this.value)" />';
+        html += '<div class="nl-ticks"><span>−3</span><span>−2</span><span>−1</span><span>0</span><span>+1</span><span>+2</span><span>+3</span></div>';
+        html += '<button class="btn" style="width:100%;" onclick="checkNL()">Hely ellenőrzése ✓</button></div>';
+      } else if (t.type === "matching") {
+        matchSelected = null; matchPlacement = {};
+        html += '<div class="match-pool" id="match-pool"></div><div class="match-grid">';
+        t.slots.forEach(function(s) {
+          html += '<div class="match-slot" id="slot-box-' + s.id + '" onclick="placeMatch(\'' + s.id + '\')"><div class="slot-label">' + s.label + '</div><div id="slot-val-' + s.id + '"></div></div>';
+        });
+        html += '</div><button class="btn" style="width:100%;" onclick="checkMatching()">Párosítás ellenőrzése ✓</button>';
+      }
+
+      html += '<div class="feedback" id="feedback"></div>';
+      html += '<div class="nav-footer"><button class="btn btn-success" id="next-btn" style="display:none;" onclick="nextStep()">Következő feladat ➔</button></div>';
+
+      main.innerHTML = html;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+
+      if (t.type === "venn") renderVennChips();
+      if (t.type === "graph_build") drawGraph();
+      if (t.type === "matching") renderMatchChips();
+    }
+
+    function toggleHint() {
+      const hb = document.getElementById("hint-box");
+      hb.style.display = (hb.style.display === "block") ? "none" : "block";
+    }
+
+    function checkNumber() {
+      if (state.answered) return;
+      const t = tasks[state.step];
+      const raw = document.getElementById("num-input").value.replace(",", ".");
+      const val = parseFloat(raw);
+      if (isNaN(val)) return;
+      if (Math.abs(val - Number(t.answer)) < 0.001) {
+        addScore(10); showFeedback(true, t.successMsg);
+      } else {
+        state.answered = true; showFeedback(false, t.failMsg);
+      }
+    }
+
+    function checkMCQ(idx) {
+      if (state.answered) return;
+      const t = tasks[state.step];
+      document.querySelectorAll(".opt-btn").forEach(b => b.disabled = true);
+      if (idx === t.correctIndex) {
+        document.getElementById("opt-" + idx).classList.add("correct");
+        addScore(10); showFeedback(true, t.successMsg);
+      } else {
+        document.getElementById("opt-" + idx).classList.add("wrong");
+        document.getElementById("opt-" + t.correctIndex).classList.add("correct");
+        state.answered = true; showFeedback(false, t.failMsg);
+      }
+    }
+
+    function renderVennChips() {
+      const t = tasks[state.step];
+      const zones = { onlyA: "", both: "", onlyB: "", outside: "" };
+      let poolHtml = "";
+      t.numbers.forEach(n => {
+        const selClass = (vennSelection === n) ? " selected" : "";
+        const chip = '<span class="num-chip' + selClass + '" onclick="event.stopPropagation(); selectVennNum(' + n + ')">' + n + '</span>';
+        const z = vennPlacement[n];
+        if (z) zones[z] += chip; else poolHtml += chip;
+      });
+      document.getElementById("number-pool").innerHTML = poolHtml || '<span style="color:#94a3b8; font-size:0.88rem; padding:8px;">Minden szám a helyén!</span>';
+      ["onlyA", "both", "onlyB", "outside"].forEach(z => {
+        document.getElementById("zone-" + z).innerHTML = zones[z];
+        document.getElementById("box-" + z).classList.toggle("highlight-target", vennSelection !== null);
+      });
+    }
+    function selectVennNum(n) { if (!state.answered) { vennSelection = (vennSelection === n) ? null : n; renderVennChips(); } }
+    function placeInZone(z) { if (!state.answered && vennSelection !== null) { vennPlacement[vennSelection] = z; vennSelection = null; renderVennChips(); } }
+    function checkVenn() {
+      if (state.answered) return;
+      const t = tasks[state.step];
+      if (Object.keys(vennPlacement).length < t.numbers.length) { alert("Előbb tedd be az összes számot!"); return; }
+      if (t.numbers.every(n => vennPlacement[n] === t.correctMap[n])) { addScore(10); showFeedback(true, t.successMsg); }
+      else { state.answered = true; showFeedback(false, t.failMsg); }
+    }
+
+    function drawGraph() {
+      const t = tasks[state.step];
+      const nodeMap = {}; t.nodes.forEach(n => nodeMap[n.id] = n);
+      let out = "";
+      graphEdges.forEach((e, i) => {
+        const n1 = nodeMap[e[0]], n2 = nodeMap[e[1]];
+        out += '<line x1="' + n1.x + '" y1="' + n1.y + '" x2="' + n2.x + '" y2="' + n2.y + '" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />';
+        out += '<line x1="' + n1.x + '" y1="' + n1.y + '" x2="' + n2.x + '" y2="' + n2.y + '" stroke="transparent" stroke-width="24" style="cursor:pointer;" onclick="removeEdge(' + i + ')" />';
+      });
+      t.nodes.forEach(n => {
+        const isSel = (graphSelectedNode === n.id);
+        out += '<circle cx="' + n.x + '" cy="' + n.y + '" r="28" fill="' + (isSel ? "#f59e0b" : "#1d4ed8") + '" stroke="' + (isSel ? "#fff" : "#93c5fd") + '" stroke-width="3.5" style="cursor:pointer;" onclick="clickNode(\'' + n.id + '\')" />';
+        out += '<text x="' + n.x + '" y="' + (n.y + 6) + '" text-anchor="middle" fill="#fff" font-weight="bold" font-size="17" pointer-events="none">' + n.id + '</text>';
+        out += '<text x="' + n.x + '" y="' + (n.y < 135 ? n.y - 36 : n.y + 46) + '" text-anchor="middle" fill="#e2e8f0" font-weight="700" font-size="15" pointer-events="none">' + n.label + '</text>';
+      });
+      document.getElementById("graph-svg").innerHTML = out;
+      document.getElementById("graph-status").textContent = "Behúzott élek: " + graphEdges.length;
+    }
+    function clickNode(id) {
+      if (state.answered) return;
+      if (graphSelectedNode === null) graphSelectedNode = id;
+      else if (graphSelectedNode === id) graphSelectedNode = null;
+      else {
+        const pair = [graphSelectedNode, id].sort();
+        if (!graphEdges.some(e => e[0] === pair[0] && e[1] === pair[1])) graphEdges.push(pair);
+        graphSelectedNode = null;
+      }
+      drawGraph();
+    }
+    function removeEdge(i) { if (!state.answered) { graphEdges.splice(i, 1); drawGraph(); } }
+    function resetGraph() { if (!state.answered) { graphEdges = []; graphSelectedNode = null; drawGraph(); } }
+    function checkGraph() {
+      if (state.answered) return;
+      const t = tasks[state.step];
+      if (graphEdges.length === t.targetEdgesCount) { addScore(10); showFeedback(true, t.successMsg); }
+      else { state.answered = true; showFeedback(false, t.failMsg); }
+    }
+
+    function updateNL(val) {
+      nlValue = parseFloat(val);
+      let formatted = nlValue.toFixed(1).replace(".", ",");
+      if (nlValue < 0) formatted = formatted.replace("-", "−");
+      else if (nlValue > 0) formatted = "+" + formatted;
+      document.getElementById("nl-readout").textContent = formatted;
+    }
+    function checkNL() {
+      if (state.answered) return;
+      const t = tasks[state.step];
+      document.getElementById("nl-slider").disabled = true;
+      if (Math.abs(nlValue - t.target) < 0.05) { addScore(10); showFeedback(true, t.successMsg); }
+      else { state.answered = true; showFeedback(false, t.failMsg); }
+    }
+
+    function renderMatchChips() {
+      const t = tasks[state.step];
+      let poolHtml = "";
+      t.slots.forEach(s => {
+        document.getElementById("slot-val-" + s.id).innerHTML = "";
+        document.getElementById("slot-box-" + s.id).classList.toggle("active-target", matchSelected !== null);
+      });
+      t.items.forEach((item, idx) => {
+        const selClass = (matchSelected === idx) ? " selected" : "";
+        const chip = '<span class="frac-chip' + selClass + '" onclick="event.stopPropagation(); selectMatch(' + idx + ')">' + item + '</span>';
+        if (matchPlacement[idx]) document.getElementById("slot-val-" + matchPlacement[idx]).innerHTML = chip;
+        else poolHtml += chip;
+      });
+      document.getElementById("match-pool").innerHTML = poolHtml || '<span style="color:#94a3b8; font-size:0.88rem; padding:6px;">Minden kártya a helyén!</span>';
+    }
+    function selectMatch(idx) { if (!state.answered) { matchSelected = (matchSelected === idx) ? null : idx; renderMatchChips(); } }
+    function placeMatch(slotId) {
+      if (state.answered || matchSelected === null) return;
+      Object.keys(matchPlacement).forEach(k => { if (matchPlacement[k] === slotId) delete matchPlacement[k]; });
+      matchPlacement[matchSelected] = slotId;
+      matchSelected = null;
+      renderMatchChips();
+    }
+    function checkMatching() {
+      if (state.answered) return;
+      const t = tasks[state.step];
+      if (Object.keys(matchPlacement).length < t.items.length) { alert("Előbb tedd be az összes kártyát!"); return; }
+      const allOk = t.slots.every(s => {
+        const idx = Object.keys(matchPlacement).find(k => matchPlacement[k] === s.id);
+        return t.items[idx] === s.expected;
+      });
+      if (allOk) { addScore(10); showFeedback(true, t.successMsg); }
+      else { state.answered = true; showFeedback(false, t.failMsg); }
+    }
+
+    function nextStep() {
+      state.step++;
+      renderTask();
+    }
+
+    function renderSummary() {
+      document.getElementById("progress-bar").style.width = "100%";
+      const pct = Math.round((state.score / state.maxScore) * 100);
+      const now = new Date();
+      const dateStr = now.getFullYear() + "." +
+        String(now.getMonth() + 1).padStart(2, "0") + "." +
+        String(now.getDate()).padStart(2, "0") + ". " +
+        String(now.getHours()).padStart(2, "0") + ":" +
+        String(now.getMinutes()).padStart(2, "0");
+
+      db.ref("matek7/eredmenyek").push({
+        date: dateStr,
+        score: state.score,
+        maxScore: state.maxScore,
+        percent: pct,
+        missedTopics: state.missedTopics
+      });
+
+      const gradeText = pct >= 85 ? "Jeles (5) – Kiváló teljesítmény!" :
+                        pct >= 70 ? "Jó (4) – Szép munka!" :
+                        pct >= 55 ? "Közepes (3) – Jó alapok, gyakoroljunk még!" :
+                                    "Érdemes még gyakorolni a rontott témaköröket!";
+
+      document.getElementById("app-main").innerHTML =
+        '<div style="text-align:center; padding: 18px 8px;">' +
+        '<div style="font-size:3rem; margin-bottom:8px;">🏆</div>' +
+        '<h2>Összefoglaló teljesítve!</h2>' +
+        '<p style="font-size:1.15rem; margin:10px 0;">Eredményed: <b style="color:#38bdf8;">' + state.score + ' / ' + state.maxScore + ' pont (' + pct + '%)</b></p>' +
+        '<div class="story-box" style="text-align:center;"><b>' + gradeText + '</b><br><span style="font-size:0.85rem; color:#94a3b8;">Az eredmény elmentve az adatbázisba ✓</span></div>' +
+        '<button class="btn" style="width:100%;" onclick="initQuizFromPool()">Új vegyes feladatsor indítása 🎲</button>' +
+        '</div>';
+    }
+
+    initQuizFromPool();
+  </script>
+</body>
+</html>

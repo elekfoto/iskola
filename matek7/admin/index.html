@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matek 7. – Firebase Feladat-pool Admin</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-light: #273549;
+      --primary: #38bdf8;
+      --accent: #f59e0b;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; display: flex; justify-content: center; }
+    .container { width: 100%; max-width: 920px; display: flex; flex-direction: column; gap: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    h1 { margin: 0 0 6px 0; font-size: 1.4rem; color: var(--primary); }
+    h2 { margin: 0 0 12px 0; font-size: 1.15rem; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .row { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+    .field { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    input, select, textarea {
+      background: #0f172a; border: 1px solid var(--border); color: #fff;
+      padding: 10px 12px; border-radius: 8px; font-size: 0.95rem;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .btn {
+      background: #0284c7; color: #fff; border: none; padding: 11px 18px;
+      border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.95rem;
+    }
+    .btn:hover { background: #0369a1; }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; }
+    .btn-red { background: #dc2626; padding: 6px 10px; font-size: 0.8rem; }
+    .status { padding: 10px 14px; border-radius: 8px; background: #0f172a; border: 1px solid var(--border); font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; }
+    th { color: var(--primary); }
+    .tag { background: rgba(56,189,248,0.15); color: var(--primary); padding: 3px 8px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>🛠️ Matek 7. – Közös Feladat-pool Kezelő</h1>
+      <p style="color:var(--muted); margin:0 0 12px 0;">Firebase útvonal: <code>matek7/pool</code> és <code>matek7/eredmenyek</code></p>
+      <div class="row">
+        <button class="btn btn-green" onclick="seedInitialPool()">📥 Eddigi 16 feladat feltöltése a poolba (1. és 2. rész)</button>
+        <button class="btn" onclick="loadAll()">🔄 Frissítés</button>
+      </div>
+      <div class="status" id="status-box">Kapcsolódás a Firebase-hez...</div>
+    </div>
+
+    <div class="card">
+      <h2>➕ Új feladat hozzáadása a poolhoz</h2>
+      <div class="row">
+        <div class="field">
+          <label>Témakör</label>
+          <select id="f-topic">
+            <option value="Halmazok és gráfok">1. Halmazok és gráfok</option>
+            <option value="Számok és műveletek">2. Számok és műveletek</option>
+            <option value="Hatványozás">3. Hatványozás</option>
+            <option value="Algebra">4. Algebra és egyenletek</option>
+            <option value="Geometria">5. Geometria</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Feladat típusa</label>
+          <select id="f-type" onchange="toggleTypeFields()">
+            <option value="number">Számbeírásos válasz</option>
+            <option value="mcq">Feleletválasztós (4 opció)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Rövid cím</label>
+          <input type="text" id="f-title" placeholder="pl. Hatványozás azonosságai" />
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Feladat szövege (HTML formázás használható, pl. &lt;b&gt;...&lt;/b&gt;)</label>
+        <textarea id="f-story" placeholder="Írd ide a feladat kérdését..."></textarea>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label>Segítség szövege</label>
+        <input type="text" id="f-hint" placeholder="Rövid rávezető tipp..." />
+      </div>
+
+      <div id="box-number" class="row">
+        <div class="field">
+          <label>Helyes szám (egész vagy tizedespontos szám)</label>
+          <input type="number" step="any" id="f-answer" placeholder="pl. 16" />
+        </div>
+        <div class="field">
+          <label>Mértékegység (opcionális)</label>
+          <input type="text" id="f-unit" placeholder="pl. cm, db, perc" />
+        </div>
+      </div>
+
+      <div id="box-mcq" style="display:none;">
+        <div class="row">
+          <div class="field"><label>1. opció (index: 0)</label><input type="text" id="f-opt0" /></div>
+          <div class="field"><label>2. opció (index: 1)</label><input type="text" id="f-opt1" /></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>3. opció (index: 2)</label><input type="text" id="f-opt2" /></div>
+          <div class="field"><label>4. opció (index: 3)</label><input type="text" id="f-opt3" /></div>
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label>Melyik a helyes válasz?</label>
+          <select id="f-correctIdx">
+            <option value="0">1. opció</option>
+            <option value="1">2. opció</option>
+            <option value="2">3. opció</option>
+            <option value="3">4. opció</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label>Magyarázat jó válasz esetén</label>
+          <input type="text" id="f-okMsg" placeholder="Telitalálat! (+10 pont) ..." />
+        </div>
+        <div class="field">
+          <label>Magyarázat hibás válasz esetén</label>
+          <input type="text" id="f-failMsg" placeholder="A helyes válasz: ..." />
+        </div>
+      </div>
+      <button class="btn" onclick="addNewTask()">💾 Feladat mentése a poolba</button>
+    </div>
+
+    <div class="card">
+      <h2>📊 Lány eredményei az összefoglalókból</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Időpont</th><th>Pontszám</th><th>Százalék</th><th>Gyenge témakörök (ahol rontott)</th></tr>
+          </thead>
+          <tbody id="results-tbody"><tr><td colspan="4">Betöltés...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📚 Jelenlegi feladatok a poolban (<span id="pool-count">0</span> db)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Témakör</th><th>Cím</th><th>Típus</th><th>Művelet</th></tr>
+          </thead>
+          <tbody id="pool-tbody"><tr><td colspan="4">Betöltés...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCOFT31YL4V6IqVJDM0DXM1zEmBQTw7eVc",
+      authDomain: "multiply-game-ac243.firebaseapp.com",
+      databaseURL: "https://multiply-game-ac243-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "multiply-game-ac243",
+      storageBucket: "multiply-game-ac243.firebasestorage.app",
+      messagingSenderId: "552215757128",
+      appId: "1:552215757128:web:a3af6dcc380e65a1f2b37d"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const poolRef = db.ref("matek7/pool");
+    const resultsRef = db.ref("matek7/eredmenyek");
+
+    function setStatus(msg) {
+      document.getElementById("status-box").innerHTML = msg;
+    }
+
+    function toggleTypeFields() {
+      const t = document.getElementById("f-type").value;
+      document.getElementById("box-number").style.display = (t === "number") ? "flex" : "none";
+      document.getElementById("box-mcq").style.display = (t === "mcq") ? "block" : "none";
+    }
+
+    const initial16Tasks = [
+      {
+        id: "t1_1", topic: "Halmazok és gráfok", tag: "Halmazok • Skatulyaelv", title: "Születésnapok a buliban",
+        story: "Egy születésnapi bulira vendégek érkeznek. Legalább hány embernek kell lennie a teremben ahhoz, hogy <b>biztosan találjunk két olyan embert</b>, aki ugyanabban a hónapban született?",
+        hint: "Egy évben 12 hónap van. Ha az első 12 vendég mind más-más hónapban született, hanyadik vendég töri meg ezt biztosan?",
+        type: "number", answer: 13, unit: "ember",
+        successMsg: "Telitalálat! (+10 pont) 12 hónap van, így a <b>13. embernek</b> már biztosan jut egy foglalt hónap.",
+        failMsg: "A helyes válasz: <b>13</b> (12 hónap van, a 13. ember már biztosan egyezik valamelyik korábbival)."
+      },
+      {
+        id: "t1_2", topic: "Halmazok és gráfok", tag: "Halmazok • Venn-diagram", title: "Számok válogatása (Venn-diagram)",
+        story: "Alaphalmaz: <b>H = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10}</b>.<br>• <b>A halmaz:</b> páros számok<br>• <b>B halmaz:</b> 3-mal osztható számok<br><i>Bökj egy számra fent, majd bökj arra a dobozra, ahová tartozik!</i>",
+        hint: "A közös részbe (A és B) csak a 6 kerül. Ami egyikbe sem illik (1, 5, 7), az az 'Egyik sem' dobozba megy!",
+        type: "venn", numbers: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        correctMap: { 1: "outside", 2: "onlyA", 3: "onlyB", 4: "onlyA", 5: "outside", 6: "both", 7: "outside", 8: "onlyA", 9: "onlyB", 10: "onlyA" },
+        successMsg: "Szuper munka! (+10 pont) Tökéletesen szétválogattad a halmazok elemeit!",
+        failMsg: "Helyesen: <b>Csak A</b>: {2,4,8,10}, <b>Közös rész</b>: {6}, <b>Csak B</b>: {3,9}, <b>Egyik sem</b>: {1,5,7}."
+      },
+      {
+        id: "t1_3", topic: "Halmazok és gráfok", tag: "Halmazok • Metszet", title: "Rejtélyes fagylaltozás",
+        story: "A táborban <b>22 gyerek</b> fagyizott. Mindenki 1 vagy 2 gombócot kért (két egyformát senki sem). <b>18-an</b> kértek csokit, <b>16-an</b> kértek epret. Hányan kértek <b>kétgombócos</b> fagyit?",
+        hint: "Összesen 18 + 16 = 34 gombóc fogyott a 22 gyerekre. Mennyi maradt második gombócnak?",
+        type: "number", answer: 12, unit: "gyerek",
+        successMsg: "Zseniális! (+10 pont) 34 − 22 = <b>12 gyerek</b> evett kétgombócos fagyit.",
+        failMsg: "A megoldás: <b>12 gyerek</b> (18 + 16 − 22 = 12)."
+      },
+      {
+        id: "t1_4", topic: "Halmazok és gráfok", tag: "Halmazok • Részhalmaz", title: "Melyik halmaz része a másiknak?",
+        story: "• <b>A halmaz:</b> az összes téglalap<br>• <b>B halmaz:</b> az összes négyzet<br>Melyik állítás igaz?",
+        hint: "Minden négyzetnek derékszögei vannak, tehát minden négyzet egyben téglalap is!",
+        type: "mcq",
+        options: ["B részhalmaza A-nak (minden négyzet téglalap is).", "A részhalmaza B-nek (minden téglalap négyzet is).", "A két halmaznak nincs közös eleme.", "A két halmaz pontosan ugyanaz."],
+        correctIndex: 0,
+        successMsg: "Pontos! (+10 pont) A négyzetek halmaza (B) részhalmaza a téglalapok halmazának (A).",
+        failMsg: "A helyes válasz: <b>B részhalmaza A-nak</b>, mert minden négyzet téglalap is."
+      },
+      {
+        id: "t1_5", topic: "Halmazok és gráfok", tag: "Gráfok • Teljes gráf", title: "Hetedikes sakkverseny",
+        story: "4 játékos (<b>Anna, Bea, Csaba, Dániel</b>) sakkozik, <b>mindenki mindenkivel pontosan egyszer</b>. Bökj két játékosra egymás után, hogy behúzd a meccsüket!",
+        hint: "Anna 3 meccset játszik, Bea még 2 újat, Csaba 1 újat Dániellel. Összesen 6 vonal lesz!",
+        type: "graph_build",
+        nodes: [{ id: "A", label: "Anna", x: 90, y: 65 }, { id: "B", label: "Bea", x: 270, y: 65 }, { id: "C", label: "Csaba", x: 270, y: 205 }, { id: "D", label: "Dániel", x: 90, y: 205 }],
+        targetEdgesCount: 6,
+        successMsg: "Tökéletes teljes gráf! (+10 pont) Összesen <b>6 él</b> van.",
+        failMsg: "4 játékosnál összesen <b>6 élt</b> kell behúzni."
+      },
+      {
+        id: "t1_6", topic: "Halmazok és gráfok", tag: "Gráfok • Fokszámok", title: "Aladár bulija",
+        story: "Aladár buliján 5-en vannak: Aladár 3 barátját, Béla és Eszter 2-2 barátját, Csongor 1 barátját köszöntötte, Dóri 0-t. <b>Összesen hány köszöntés (él) történt?</b>",
+        hint: "Add össze a fokszámokat (3+2+2+1+0 = 8), majd oszd el 2-vel!",
+        type: "number", answer: 4, unit: "köszöntés",
+        successMsg: "Bravó! (+10 pont) 8 : 2 = <b>4 köszöntés</b> történt.",
+        failMsg: "A fokszámok összege 8, de minden élhez 2 csúcs tartozik: 8 : 2 = <b>4</b>."
+      },
+      {
+        id: "t1_7", topic: "Halmazok és gráfok", tag: "Gráfok • Komponensek", title: "Belépőjegyek a rendezvényre",
+        story: "Csoportonként 1-1 közös jegyet kaptak: 4 gyerek <b>3 barátjával</b>, 3 gyerek <b>2 barátjával</b>, 8 gyerek <b>1 barátjával</b> érkezett. Hány jegyet adtak ki?",
+        hint: "1 négyfős csapat + 1 háromfős csapat + 4 darab kétfős pár!",
+        type: "number", answer: 6, unit: "jegy",
+        successMsg: "Telitalálat! (+10 pont) 1 + 1 + 4 = <b>6 belépőjegy</b>!",
+        failMsg: "Helyesen: <b>6 belépőjegy</b> (1 négyes + 1 hármas + 4 pár)."
+      },
+      {
+        id: "t1_8", topic: "Halmazok és gráfok", tag: "Gráfok • Euler-vonal", title: "A ceruza felemelése nélkül!",
+        story: "Mikor rajzolható meg egy összefüggő gráf <b>egyetlen vonallal, a ceruza felemelése nélkül</b> úgy, hogy minden élen pontosan egyszer haladunk át?",
+        hint: "Az egyik páratlan fokszámú csúcsból indulsz, a másikba érkezel!",
+        type: "mcq",
+        options: ["Ha legfeljebb kettő (0 vagy 2) páratlan fokszámú csúcsa van.", "Csak akkor, ha minden csúcsából 2 él indul ki.", "Ha a csúcsok száma páros.", "Minden gráf megrajzolható így."],
+        correctIndex: 0,
+        successMsg: "MESTERI! (+10 pont) 0 vagy 2 páratlan fokszámú csúcsa lehet!",
+        failMsg: "A helyes szabály: <b>0 vagy 2 páratlan fokszámú csúcsa</b> lehet."
+      },
+      {
+        id: "t2_1", topic: "Számok és műveletek", tag: "Számok • Helyiérték", title: "A széf négyjegyű kódja",
+        story: "Egy széf kódja a <b>legkisebb négyjegyű páratlan szám</b>, amelynek <b>minden számjegye különböző</b>. Mi a kód?",
+        hint: "Ezresek: 1, százasok: 0, tízesek: 2. Mi a legkisebb szabad páratlan számjegy?",
+        type: "number", answer: 1023, unit: "",
+        successMsg: "Kinyílt a széf! (+10 pont) Az <b>1023</b> a helyes szám.",
+        failMsg: "A helyes kód: <b>1023</b>."
+      },
+      {
+        id: "t2_2", topic: "Számok és műveletek", tag: "Számok • Kerekítés", title: "Kerekítés tizedekre",
+        story: "A stopperóra <b>14,378 másodpercet</b> mutatott. Mennyi ez <b>tizedekre kerekítve</b>?",
+        hint: "A tizedek (3) utáni számjegy 7, ami ≥ 5, ezért felfelé kerekítünk!",
+        type: "mcq", options: ["14,4", "14,3", "14,38", "14"], correctIndex: 0,
+        successMsg: "Pontos! (+10 pont) Tizedekre kerekítve <b>14,4</b>.",
+        failMsg: "A 7-es miatt felfelé kerekítünk: <b>14,4</b>."
+      },
+      {
+        id: "t2_3", topic: "Számok és műveletek", tag: "Számok • Műveleti sorrend", title: "Ne dőlj be a csapdának!",
+        story: "Számítsd ki fejben:<br><div style='font-size:1.3rem; font-weight:800; color:#38bdf8; margin-top:6px;'>36 − 12 : 3 · 2 + 4 = ?</div>",
+        hint: "Először 12 : 3 · 2 balról jobbra (= 8), utána 36 − 8 + 4!",
+        type: "number", answer: 32, unit: "",
+        successMsg: "Zseniális! (+10 pont) 36 − 8 + 4 = <b>32</b>.",
+        failMsg: "Előbb 12 : 3 · 2 = 8, majd 36 − 8 + 4 = <b>32</b>."
+      },
+      {
+        id: "t2_4", topic: "Számok és műveletek", tag: "Számok • Oszthatóság", title: "A hiányzó számjegy",
+        story: "Az <b>5 4 □ 2</b> négyjegyű szám osztható <b>9-cel</b>. Melyik számjegy áll a négyzet helyén?",
+        hint: "A számjegyek összege (5 + 4 + □ + 2) osztható legyen 9-cel!",
+        type: "number", answer: 7, unit: "",
+        successMsg: "Telitalálat! (+10 pont) 5 + 4 + 7 + 2 = 18.",
+        failMsg: "A helyes számjegy a <b>7</b> (5 + 4 + 7 + 2 = 18)."
+      },
+      {
+        id: "t2_5", topic: "Számok és műveletek", tag: "Számok • Prímtényezők", title: "Prímtényezős felbontás",
+        story: "Melyik sorban szerepel a <b>60</b> helyes <b>prímtényezős felbontása</b>?",
+        hint: "Csak prímszámok (2, 3, 5) szerepelhetnek benne!",
+        type: "mcq", options: ["2 · 2 · 3 · 5", "4 · 3 · 5", "2 · 5 · 6", "1 · 2 · 2 · 3 · 5"], correctIndex: 0,
+        successMsg: "Tökéletes! (+10 pont) <b>2 · 2 · 3 · 5 = 60</b>.",
+        failMsg: "A helyes felbontás: <b>2 · 2 · 3 · 5</b>."
+      },
+      {
+        id: "t2_6", topic: "Számok és műveletek", tag: "Számok • LKKT", title: "Mikor találkoznak újra a buszok?",
+        story: "A 4-es busz <b>12 percenként</b>, a 9-es busz <b>18 percenként</b> indul. Reggel 7:00-kor egyszerre indultak. Hány <b>perc múlva</b> indulnak újra egyszerre?",
+        hint: "Keresd meg a 12 és 18 legkisebb közös többszörösét!",
+        type: "number", answer: 36, unit: "perc múlva",
+        successMsg: "Bravó! (+10 pont) [12; 18] = <b>36 perc múlva</b>.",
+        failMsg: "A legkisebb közös többszörös <b>36</b>."
+      },
+      {
+        id: "t2_7", topic: "Számok és műveletek", tag: "Számok • Számegyenes", title: "Állítsd be a számegyenesen!",
+        story: "Húzd a csúszkát pontosan a <b>−1,4</b> helyére a számegyenesen!",
+        hint: "A −1-től balra (a −2 felé) haladva keresd a −1,4-et!",
+        type: "numberline", target: -1.4,
+        successMsg: "Hajszálpontos! (+10 pont) Megtaláltad a <b>−1,4</b> helyét!",
+        failMsg: "A <b>−1,4</b> a −1 és −2 között van, közelebb a −1-hez."
+      },
+      {
+        id: "t2_8", topic: "Számok és műveletek", tag: "Számok • Törtek és előjelek", title: "Párosítsd az egyenlő értékeket!",
+        story: "Bökj fent egy <b>törtre vagy műveletre</b>, majd bökj arra a kártyára lent, amelyik <b>ugyanannyit ér</b>!",
+        hint: "1/4 = 25%, 3/5 = 0,6, (−0,5) · (−3) = +1,5!",
+        type: "matching",
+        items: ["1/4", "3/5", "−3/2", "(−0,5) · (−3)"],
+        slots: [
+          { id: "s1", label: "25% (0,25)", expected: "1/4" },
+          { id: "s2", label: "0,6", expected: "3/5" },
+          { id: "s3", label: "−1,5", expected: "−3/2" },
+          { id: "s4", label: "+1,5", expected: "(−0,5) · (−3)" }
+        ],
+        successMsg: "MESTERI! (+10 pont) Minden pár hibátlan!",
+        failMsg: "Helyesen: <b>1/4 = 25%</b>, <b>3/5 = 0,6</b>, <b>−3/2 = −1,5</b>, <b>(−0,5)·(−3) = +1,5</b>."
+      }
+    ];
+
+    function seedInitialPool() {
+      const updates = {};
+      initial16Tasks.forEach(t => {
+        updates[t.id] = t;
+      });
+      poolRef.update(updates)
+        .then(() => setStatus("✅ Mind a 16 alapfeladat sikeresen feltöltve a <code>matek7/pool</code> ágra!"))
+        .catch(err => setStatus("❌ Hiba a feltöltésnél (ellenőrizd a Realtime Database Rules beállítást!): " + err.message));
+    }
+
+    function addNewTask() {
+      const topic = document.getElementById("f-topic").value;
+      const type = document.getElementById("f-type").value;
+      const title = document.getElementById("f-title").value.trim();
+      const story = document.getElementById("f-story").value.trim();
+      const hint = document.getElementById("f-hint").value.trim();
+      const successMsg = document.getElementById("f-okMsg").value.trim() || "Telitalálat! (+10 pont)";
+      const failMsg = document.getElementById("f-failMsg").value.trim() || "Sajnos most nem talált.";
+
+      if (!title || !story) {
+        alert("A címet és a feladat szövegét mindenképp töltsd ki!");
+        return;
+      }
+
+      const newRef = poolRef.push();
+      const obj = {
+        id: newRef.key,
+        topic: topic,
+        tag: topic,
+        title: title,
+        story: story,
+        hint: hint || "Gondold át lépésről lépésre!",
+        type: type,
+        successMsg: successMsg,
+        failMsg: failMsg
+      };
+
+      if (type === "number") {
+        const ans = parseFloat(document.getElementById("f-answer").value);
+        if (isNaN(ans)) { alert("Adj meg egy érvényes számot válaszként!"); return; }
+        obj.answer = ans;
+        obj.unit = document.getElementById("f-unit").value.trim();
+      } else {
+        obj.options = [
+          document.getElementById("f-opt0").value.trim(),
+          document.getElementById("f-opt1").value.trim(),
+          document.getElementById("f-opt2").value.trim(),
+          document.getElementById("f-opt3").value.trim()
+        ];
+        obj.correctIndex = parseInt(document.getElementById("f-correctIdx").value, 10);
+      }
+
+      newRef.set(obj)
+        .then(() => {
+          setStatus("✅ Új feladat elmentve: <b>" + title + "</b>");
+          document.getElementById("f-title").value = "";
+          document.getElementById("f-story").value = "";
+          document.getElementById("f-hint").value = "";
+        })
+        .catch(err => setStatus("❌ Mentési hiba: " + err.message));
+    }
+
+    function deleteTask(key) {
+      if (!confirm("Biztosan törlöd ezt a feladatot a poolból?")) return;
+      poolRef.child(key).remove();
+    }
+
+    function loadAll() {
+      poolRef.on("value", snap => {
+        const data = snap.val() || {};
+        const keys = Object.keys(data);
+        document.getElementById("pool-count").textContent = keys.length;
+        setStatus("✅ Kapcsolódva! Jelenleg <b>" + keys.length + " feladat</b> van a közös poolban.");
+        const tbody = document.getElementById("pool-tbody");
+        if (keys.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4">Még üres a pool. Nyomj fent a zöld feltöltő gombra!</td></tr>';
+          return;
+        }
+        tbody.innerHTML = keys.map(k => {
+          const item = data[k];
+          return `<tr>
+            <td><span class="tag">${item.topic || "Egyéb"}</span></td>
+            <td><b>${item.title}</b></td>
+            <td>${item.type}</td>
+            <td><button class="btn btn-red" onclick="deleteTask('${k}')">Törlés</button></td>
+          </tr>`;
+        }).join("");
+      }, err => {
+        setStatus("❌ Olvasási hiba: " + err.message);
+      });
+
+      resultsRef.limitToLast(20).on("value", snap => {
+        const data = snap.val() || {};
+        const keys = Object.keys(data).reverse();
+        const tbody = document.getElementById("results-tbody");
+        if (keys.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4">Még nincs mentett összefoglaló eredmény.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = keys.map(k => {
+          const r = data[k];
+          const weak = (r.missedTopics && r.missedTopics.length > 0) ? r.missedTopics.join(", ") : "Minden témakör hibátlan! 🎉";
+          return `<tr>
+            <td>${r.date || "-"}</td>
+            <td><b>${r.score} / ${r.maxScore}</b></td>
+            <td>${r.percent}%</td>
+            <td>${weak}</td>
+          </tr>`;
+        }).join("");
+      });
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
